@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>空母 発着艦 3D</title>
-<meta name="claude:search" content="空母の発艦・着艦・自由飛行を遊べる3Dフライトシミュレーター。日米英仏の艦上機32機種と空母19隻、昼夕夜の時間帯、海況、武装、護衛艦。スマホのタッチ操作に対応。">
+<title>CARRIER OPS: 3D FLIGHT SIMULATOR</title>
+<meta name="claude:search" content="CARRIER OPS: 3D FLIGHT SIMULATOR。空母の発艦・着艦・自由飛行を遊べる3Dフライトシミュレーター。日米英仏の艦上機32機種と空母19隻、昼夕夜の時間帯、海況、武装、護衛艦。スマホのタッチ操作に対応。">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;
@@ -108,7 +108,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 @keyframes ldspin{to{transform:rotate(360deg)}}
 .ld-main{position:relative;text-align:center;padding:0 24px;width:min(560px,92vw)}
 .ld-eyebrow{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.42em;color:#d9b877;opacity:.9}
-.ld-title{margin:14px 0 6px;font:300 clamp(36px,8vw,68px) 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.3em;text-indent:.3em;text-shadow:0 0 36px rgba(217,184,119,.28)}
+.ld-title{margin:14px 0 6px;font:300 clamp(32px,7vw,58px) 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.18em;text-indent:.18em;text-shadow:0 0 36px rgba(217,184,119,.28)}
 .ld-sub{font:500 12px ui-monospace,Menlo,monospace;letter-spacing:.5em;text-indent:.5em;opacity:.55}
 .ld-bar{position:relative;margin:34px auto 12px;width:min(420px,72vw);height:2px;background:rgba(255,255,255,.12);overflow:hidden}
 .ld-bar i{position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(90deg,transparent,#d9b877,#fff3d6,#d9b877,transparent);animation:ldbar 1.7s ease-in-out infinite}
@@ -163,7 +163,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 </head>
 <body>
 <div id="loading"><div class="ld-ring"></div><div class="ld-sweep"></div>
-  <div class="ld-main"><div class="ld-eyebrow">CARRIER FLIGHT OPERATIONS</div><div class="ld-title">空母 発着艦</div><div class="ld-sub">NAVAL AVIATION SIMULATOR</div>
+  <div class="ld-main"><div class="ld-eyebrow">NAVAL AVIATION</div><div class="ld-title">CARRIER OPS</div><div class="ld-sub">3D FLIGHT SIMULATOR</div>
     <div class="ld-bar"><i></i></div><div class="ld-row"><span id="ldMsg">システム起動中</span><span class="ld-dots"></span></div>
     <div class="ld-tip" id="ldTip"></div></div>
   <div class="ld-foot">3D FLIGHT · DECK · SEA MODEL</div></div>
@@ -202,8 +202,8 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 </div>
 
 <div id="menu" class="ov"><div class="card">
-  <div class="eyebrow">CARRIER FLIGHT OPERATIONS</div>
-  <h1>空母 発着艦 3D</h1>
+  <div class="eyebrow">NAVAL AVIATION</div>
+  <h1 style="letter-spacing:.12em">CARRIER OPS<span style="display:block;font-size:.4em;letter-spacing:.3em;margin-top:8px;opacity:.85">3D FLIGHT SIMULATOR</span></h1>
   <p class="sub">日・米・英の艦上機と空母で、発艦・着艦・自由飛行</p><div class="rule"></div>
   <button class="big" id="mTake">01 / 発艦ミッション<small>スロットル最大 → 射出/発進 → 引き起こして離陸</small></button>
   <button class="big" id="mLand">02 / 着艦ミッション<small>ギアとフックを降ろして着艦する</small></button>
@@ -814,6 +814,30 @@ function _makeJet(o){
     propG.add(new THREE.Mesh(new THREE.CircleGeometry(2.7,28),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false})));
     propG.add(new THREE.Mesh(new THREE.CircleGeometry(2.0,24),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false})));
     g.add(propG);
+    /* --- 仕上げ: 回転ブラー / 排気炎 / 航法灯 / Dzus締結具 / 主翼歩行帯 / ピトー管 / シリンダーフィン --- */
+    {
+      const blurTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),gr=q.createRadialGradient(64,64,8,64,64,63);
+        gr.addColorStop(0,'rgba(210,210,210,0)');gr.addColorStop(.16,'rgba(210,210,210,.32)');gr.addColorStop(.8,'rgba(215,215,215,.40)');gr.addColorStop(.9,'rgba(232,194,26,.75)');gr.addColorStop(1,'rgba(232,194,26,0)');
+        q.fillStyle=gr;q.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+      const bl=propG.children.filter(c=>c.geometry&&c.geometry.type==='CircleGeometry');
+      const bd=new THREE.Mesh(new THREE.CircleGeometry(2.85,48),new THREE.MeshBasicMaterial({map:blurTex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));bd.position.z=.02;bd.userData.nm=true;propG.add(bd);
+      bl.forEach(m=>m.userData.nm=true);
+      bm.transparent=true;tm.transparent=true;propG.userData={bm,tm,blur:bl.concat([bd])};
+      const fm=new THREE.MeshBasicMaterial({color:0xffa24a,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false});
+      const fg=new THREE.ConeGeometry(.07,.35,8);fg.translate(0,.175,0);
+      for(const s of [-1,1])for(let j=0;j<5;j++){const f=new THREE.Mesh(fg,fm);f.userData.nm=true;f.rotation.x=Math.PI/2;f.position.set(s*(cr+.34),-.15,-5.0+j*.22);f.scale.set(1,.5,1);flames.push(f);g.add(f);}
+      const wt2=atX(sp.W,1).s;
+      for(const s of [-1,1]){const c=s<0?0xff2a1a:0x2aff55,n=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:c}));
+        n.position.set(s*wt2[0],wt2[1]+.02,wt2[2]+wt2[3]*.4);g.add(n);
+        const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(.9,.9,1);gl.position.copy(n.position);g.add(gl);}
+      {const dg=new THREE.CylinderGeometry(.018,.018,.02,6),dm=M(0x15181b,.6,.3);
+        for(let i=0;i<36;i++){const a=i/36*6.283,d=new THREE.Mesh(dg,dm);d.position.set(Math.cos(a)*cr,Math.sin(a)*cr,-4.95);d.rotation.z=a-Math.PI/2;g.add(d);}}
+      for(const s of [-1,1]){const l=atX(sp.W,.2).s,c=l[3],wm=M(0x1b1d1f,.95,0);wm.polygonOffset=true;wm.polygonOffsetFactor=-2;wm.polygonOffsetUnits=-2;
+        const wk=new THREE.Mesh(new THREE.BoxGeometry(.9,.014,c*.34),wm);wk.position.set(s*l[0],l[1]+l[4]*c*.5+.012,l[2]+c*.42);g.add(wk);}
+      {const l=atX(sp.W,.55).s;g.add(rod(V3(-l[0],l[1]-.06,l[2]+.15),V3(-l[0],l[1]-.06,l[2]-.75),.014,chrome),rod(V3(-l[0],l[1]-.06,l[2]+.15),V3(-l[0],l[1]+.0,l[2]+.15),.02,dark));}
+      const fin=new THREE.TorusGeometry(.17,.012,5,14);
+      for(let i=0;i<7;i++){const a=i/7*6.283,rr=cr*.58;for(let k=0;k<3;k++){const f=new THREE.Mesh(fin,steel);f.position.set(Math.cos(a)*rr,Math.sin(a)*rr,-6.4+k*.1);g.add(f);}}
+    }
   }
   /* 降着装置 */
   const gearG=new THREE.Group();g.add(gearG);
@@ -1072,7 +1096,7 @@ const S={mode:'menu',mission:'takeoff',x:0,y:22,z:60,heading:0,pitch:0,bank:0,sp
   gear:true,gearAmt:1,hook:false,hookAmt:0,held:true,cat:false,launched:false,touched:false,
   arr:false,arrDecel:0,arrT:0,stopT:0,takeoffDone:false,brake:false,tdSink:0,tdX:0,bolter:false,paused:false,wire:-1,vtol:false,rotMsg:false};
 let view=1,camSnap=true,inv=false,muted=false,tt=0,menuAng=0;
-const AF={mach:0,fuel:1,sp:0,out:false,og:0,fail:false,on:false,tk:false,q:new THREE.Quaternion(),v:new THREE.Vector3(),pr:0,rr:0,yr:0,assist:true,aoa:0,as:.27,g:1,stall:false,gam:0,gd:0,wind:new THREE.Vector3(),e:new THREE.Euler(0,0,0,'YXZ'),tq:new THREE.Quaternion(),ax:new THREE.Vector3(1,0,0),ay:new THREE.Vector3(0,1,0),az:new THREE.Vector3(0,0,1)};
+const AF={mach:0,fuel:1,sp:0,out:false,og:0,fail:false,on:false,tk:false,q:new THREE.Quaternion(),v:new THREE.Vector3(),pr:0,rr:0,yr:0,assist:true,ail:0,ele:0,rud:0,buf:0,slip:0,aoa:0,as:.27,g:1,stall:false,gam:0,gd:0,wind:new THREE.Vector3(),e:new THREE.Euler(0,0,0,'YXZ'),tq:new THREE.Quaternion(),ax:new THREE.Vector3(1,0,0),ay:new THREE.Vector3(0,1,0),az:new THREE.Vector3(0,0,1)};
 const SEA={auto:1,state:2,kt:25,v:25*.5144,tw:new THREE.Vector3(),h:0,vh:0,pt:0,rl:0};
 function seaApply(dt){
   const k=[0,.15,.35,.7,1.1,1.6][SEA.state],T=tt;
@@ -1454,8 +1478,8 @@ function boom(){
 }
 function updateFx(dt){
   for(let i=fx.length-1;i>=0;i--){
-    const f=fx[i];f.t+=dt;f.m.position.addScaledVector(f.v,dt);f.v.multiplyScalar(1-dt*1.2);f.v.y-=dt*8;
-    f.m.scale.setScalar(f.s*(1+f.t*1.2));f.m.material.opacity=Math.max(0,.95*(1-f.t/f.life));
+    const f=fx[i];f.t+=dt;f.m.position.addScaledVector(f.v,dt);f.v.multiplyScalar(1-dt*1.2);f.v.y-=dt*(f.gr==null?8:f.gr);
+    f.m.scale.setScalar(f.s*(1+f.t*(f.gw||1.2)));f.m.material.opacity=Math.max(0,(f.op||.95)*(1-f.t/f.life));
     if(f.t>=f.life){scene.remove(f.m);f.m.material.dispose();fx.splice(i,1);}
   }
 }
@@ -1519,25 +1543,27 @@ function afStep(h,sx,sy,vt,yi){
   if(S.mode==='air'&&S.z>0&&S.z<800&&Math.abs(S.x)<50&&S.y<DECK_Y+50){const bw=(1-S.z/800)*clamp((DECK_Y+50-S.y)/50,0,1);gust.y-=bw*(SEA.v*.16+1)*(.6+.4*Math.sin(tt*2.1));gust.x+=bw*Math.sin(tt*3.7)*1.2;}
   const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
   const rho=Math.exp(-Math.max(S.y,0)/9000);
+  const WS=prop&&!AF.out?AF.sp*clamp(1-V/(P.stall*3),0,1):0;/* プロペラ後流(スリップストリーム) */
   const Vs=P.stall*(1+LD().mass*.35)*(1+(AF.fuel-.5)*.1),CLm=1.5,as=(prop?17:P.stovl?16:15)*D2R,CLa=CLm/as;
   const al=Math.atan2(-va.dot(up),va.dot(fw)),be=Math.asin(clamp(va.dot(rt)/V,-1,1)),aal=Math.abs(al);
   const CL=aal<=as?CLa*al:Math.sign(al)*CLm*Math.max(.35,1-(aal-as)*2.2);
-  const kL=G/(Vs*Vs*CLm),dyn=kL*V*V*rho,ge=1+.12*Math.exp(-Math.max(S.y-(onDeck(S.x,S.z)?DECK_Y:0)-2,0)/7),aL=dyn*CL*ge;
-  AF.aoa=al;AF.as=as;AF.stall=aal>as*1.03;const mach=V/Math.max(295,340-.0045*Math.max(S.y,0));AF.mach=mach;
+  const kL=G/(Vs*Vs*CLm),dyn=kL*V*V*rho*(1+WS*.28),ge=1+.12*Math.exp(-Math.max(S.y-(onDeck(S.x,S.z)?DECK_Y:0)-2,0)/7),aL=dyn*CL*ge;
+  AF.aoa=al;AF.as=as;AF.stall=aal>as*1.03;const mach=V/Math.max(295,340-.0045*Math.max(S.y,0));AF.mach=mach;AF.buf=clamp((aal-as*.72)/(as*.35),0,1)*clamp(V/20,0,1)+clamp((mach-(prop?.58:.92))*5,0,1)*.6;
   const ld=up.clone().addScaledVector(vh,-up.dot(vh));if(ld.lengthSq()>1e-6)ld.normalize();else ld.set(0,1,0);
   /* 推力(AB・高度・プロペラ速度低下) */
   AF.sp+=(S.thr-AF.sp)*(1-Math.exp(-h/(S.thr>AF.sp?(prop?.7:1.3):.5)));
   AF.fuel=Math.max(0,AF.fuel-h*(.00018+.00055*AF.sp*AF.sp*(!prop&&AF.sp>.9?1.8:1)));
   if(AF.fuel<=0&&!AF.out){AF.out=true;say('エンジン停止! 燃料切れ',4000);}
   const thE=AF.out?0:AF.sp;
-  let aT=thE*TH()*(!prop&&thE>.9?1+(thE-.9)*3.5:1)*Math.pow(rho,.7);
-  if(prop)aT*=clamp(1.3-V/(P.stall*5.5),.35,1.3);
+  let aT=thE*TH()*(!prop&&thE>.9?1+(thE-.9)*3.5:1)*(prop?(rho>.62?1:Math.pow(rho/.62,1.15)):Math.pow(rho,.7));/* 過給機: 臨界高度まで出力維持 */
+  if(prop){aT*=clamp(1.42-V/(P.stall*4.6),.32,1.42)*(1+Math.max(0,thE-.92)*.9);}/* 定速プロペラ効率 + 水メタノール増強 */
   if(vt)aT*=.3;
   AF.g+=((aL+aT*Math.sin(al))/G-AF.g)*clamp(h*8,0,1);
   if(Math.abs(AF.g)>(prop?8:11))AF.og+=h;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
   /* 抗力: 有害+誘導+ギア/フック+エアブレーキ+失速 */
   let aD=KK()*V*V*rho+.1*dyn*CL*CL+(S.gearAmt*P.gd+S.hookAmt*.8)*clamp(V*V/(P.appr*P.appr),0,1.8)+(S.brake?4+V*V*.0009:0)+(vt?5:0);
   if(aal>as)aD+=KK()*V*V*rho*4*Math.min(1,(aal-as)*5);
+  if(prop&&thE<.15)aD+=V*V*rho*.0012*(1-thE/.15);/* 風車抵抗 */
   {const mc=prop?.62:.85;if(mach>mc)aD+=KK()*V*V*rho*(prop?30:6)*(mach-mc)*(mach-mc);}
   const a=new THREE.Vector3().addScaledVector(fw,aT).addScaledVector(ld,aL).addScaledVector(vh,-aD).addScaledVector(rt,-dyn*.9*be);
   a.y-=G;
@@ -1545,10 +1571,15 @@ function afStep(h,sx,sy,vt,yi){
   if(vt){a.y+=S.thr*2*G*fh;const dm=Math.exp(-.4*fh*h);v.x*=dm;v.z*=dm;v.y*=Math.exp(-.25*fh*h);}
   v.addScaledVector(a,h);
   /* 姿勢 */
-  const auth=clamp(V*V*rho/(Vs*Vs*1.5),.1,1.15),bank=-AF.e.setFromQuaternion(q,'YXZ').z;
+  const cfm=prop?clamp(1-(mach-.55)*2.2,.35,1):1,auth=clamp((V*V*rho*(1+WS*.45))/(Vs*Vs*1.5),.1,1.15)*cfm,bank=-AF.e.setFromQuaternion(q,'YXZ').z;
   const gam=Math.asin(clamp(v.y/Math.max(v.length(),1),-1,1));
   AF.gd+=((gam-AF.gam)/h-AF.gd)*clamp(h*10,0,1);AF.gam=gam;
-  const Vc=Math.max(V,25);let prT,rrT,yrT=-be*4*Math.min(auth,1)-yi*.5*auth-(vt?sx*.6*fh:0)+(prop?.03*thE*(1-clamp(V/(P.stall*2.5),0,1)):0);
+  const Vc=Math.max(V,25);AF.ail+=(sx-AF.ail)*(1-Math.exp(-h*10));AF.ele+=(sy-AF.ele)*(1-Math.exp(-h*9));AF.rud+=(yi-AF.rud)*(1-Math.exp(-h*8));AF.slip=be;
+  const lowV=1-clamp(V/(P.stall*2.5),0,1),pwr=prop?thE:0;
+  let prT,rrT,yrT=-be*4*Math.min(auth,1)-yi*.5*auth-(vt?sx*.6*fh:0)+(prop?.03*thE*lowV:0)
+    +AF.ail*(prop?.16:.08)*auth*(AF.assist?.35:1)/* 逆ヨー */
+    +pwr*(.07*lowV+.05*clamp(al/as,-1,1)*lowV)/* プロペラトルク・Pファクター */
+    +AF.pr*pwr*.16;/* ジャイロ効果 */
   if(AF.assist){
     const bm=(vt?10:P.bank)*D2R,Rm=2.6*auth;
     rrT=clamp((sx*bm-bank)*3.2,-Rm,Rm);
@@ -1562,8 +1593,10 @@ function afStep(h,sx,sy,vt,yi){
   }else{
     rrT=sx*3*auth;
     prT=sy*(sy>=0?1.1:.8)*auth-(al-.075)*1.4*Math.min(auth,1);
-    if(aal>as){prT-=Math.sign(al)*(aal-as)*4;rrT+=Math.sin(tt*3.1)*.9;}
+    if(aal>as){const wd=Math.abs(be)>.02?Math.sign(be):(Math.sin(tt*.7)>=0?1:-1);prT-=Math.sign(al)*(aal-as)*4;rrT+=wd*(aal-as)*9+Math.sin(tt*3.1)*.5;yrT+=wd*(aal-as)*5*(prop?1.3:1);}/* 失速: 翼端失速→ウィングドロップ・スピン傾向 */
   }
+  rrT+=-be*1.3*Math.min(auth,1)*(AF.assist?.5:1)-pwr*.1*lowV*(AF.assist?.4:1);/* 上反角効果・トルクロール */
+  if(prop&&mach>.6)prT-=(mach-.6)*4*(AF.assist?.4:1);/* 圧縮性による頭下げ(マッハタック) */
   AF.pr+=(prT-AF.pr)*(1-Math.exp(-h*7));AF.rr+=(rrT-AF.rr)*(1-Math.exp(-h*8));AF.yr+=(yrT-AF.yr)*(1-Math.exp(-h*5));
   const dq=AF.tq;
   dq.setFromAxisAngle(AF.ax,AF.pr*h);q.multiply(dq);
@@ -1678,7 +1711,8 @@ function applyPlane(){
   jet.gearG.visible=S.gearAmt>0.25;jet.gearG.position.y=(1-S.gearAmt)*1.0;
   const fl=(S.mode==='deck'&&S.held&&!S.taxi)?0:S.thr;
   jet.flames.forEach(f=>{f.visible=fl>0.05;f.scale.y=0.25+fl*1.5*(1+Math.random()*0.12);});
-  if(jet.prop)jet.prop.rotation.z=tt*(25+fl*70);
+  if(jet.prop){const u=jet.prop.userData,b=clamp((fl-.12)/.55,0,1);jet.prop.rotation.z=tt*(25+fl*70)+(b>.4?Math.random()*6.283:0);
+    if(u&&u.bm){u.bm.opacity=1-.78*b;u.tm.opacity=1-.6*b;const bl=u.blur;bl[0].material.opacity=.03+.07*b;if(bl[1])bl[1].material.opacity=.02+.05*b;if(bl[2])bl[2].material.opacity=.5*b;}}
   const c=jet.ctrl;
   if(c){
     const k=.2,d=jet._d||(jet._d={a:0,e:0,f:0,r:0,b:0,fo:0}),live=S.mode==='air'||S.mode==='deck';
@@ -1767,7 +1801,7 @@ function frame(now){
     m4.makeTranslation(x,DECK_Y+.6+bob,z);cw.bodies.setMatrixAt(i,m4);m4.makeTranslation(x,DECK_Y+1.38+bob,z);cw.heads.setMatrixAt(i,m4);});cw.bodies.instanceMatrix.needsUpdate=true;cw.heads.instanceMatrix.needsUpdate=true;}
   opsTick(dt);escorts.children.forEach((g,i)=>{g.position.y=Math.sin(tt*.6+i*2)*.12*SEA.state;g.rotation.z=Math.sin(tt*.45+i)*.012*SEA.state;g.rotation.x=Math.sin(tt*.5+i*1.7)*.006*SEA.state;});if(carrier&&carrier._lights&&todI>0)carrier._lights.children[3].material.opacity=Math.sin(tt*4)>0?1:.25;
   if(carrier&&carrier._ball&&S.mode==='air'){const dv=S.y-(DECK_Y+2+(S.z-AIM_Z)*GS);carrier._ball.position.y=2.5+clamp(dv/10,-1,1)*1.9;carrier._ball.material.color.setHex(dv<-7?0xff3b30:0xffa51f);}
-  updateFx(dt);updateProj(dt);if(fireHeld)gunTick(dt);
+  updateFx(dt);fxPack(dt);updateProj(dt);if(fireHeld)gunTick(dt);
   if(S.mode==='menu'){menuCam(dt);applyPlane();}
   else{
     if(camera.view&&camera.view.enabled)camera.clearViewOffset();
@@ -1827,6 +1861,45 @@ function setTod(i){todI=i%3;const t=TOD[todI],u=sky.material.uniforms;sunOff=t.s
   if(todI===2){scene.add(landLight);scene.add(landLight.target);}else{scene.remove(landLight);scene.remove(landLight.target);}
   rebuildEnv();$('mTime').textContent='時間帯:'+t.n;}
 $('mTime').onclick=()=>setTod(todI+1);
+
+/* ===== 演出パック: 翼端ヴェイパー・カタパルト蒸気・着艦タイヤ煙・Gブラックアウト・バフェット/接地の振動 ===== */
+const GV=document.createElement('div');GV.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 26%,rgba(0,0,0,.94) 78%)';document.body.appendChild(GV);
+const _tmpV=new THREE.Vector3(),_jit=new THREE.Vector3();
+let gSm=1,shk=0,shakeAmt=0,_tch=false,_vt=0,_gred=false;
+function puffAt(p,v,s,life,col,op,gr,gw){
+  if(fx.length>260)return;
+  const m=new THREE.Mesh(fxGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));
+  m.position.copy(p);m.scale.setScalar(s);scene.add(m);fx.push({m,v,t:0,life,s,op,gr,gw});
+}
+function fxPack(dt){
+  const live=(S.mode==='air'||S.mode==='deck')&&!S.paused;
+  if(!live){GV.style.opacity=0;shakeAmt=0;gSm=1;return;}
+  /* G負荷: 持続的な高Gでブラックアウト、負Gでレッドアウト */
+  gSm+=(AF.g-gSm)*Math.min(1,dt*(AF.g>gSm?1.1:2.2));
+  let gv=0,red=false;
+  if(gSm>5.2)gv=clamp((gSm-5.2)/3,0,1);else if(gSm<-1.2){gv=clamp((-gSm-1.2)/2.5,0,.8);red=true;}
+  if(red!==_gred){_gred=red;GV.style.background=red?'radial-gradient(ellipse at center,rgba(120,0,0,0) 20%,rgba(150,0,0,.95) 80%)':'radial-gradient(ellipse at center,rgba(0,0,0,0) 26%,rgba(0,0,0,.94) 78%)';}
+  GV.style.opacity=gv.toFixed(2);
+  /* 振動 */
+  if(S.touched&&!_tch)shk=1;_tch=S.touched;
+  shakeAmt=Math.max(S.mode==='air'?AF.buf*.5:0,S.cat?.6:0,(S.mode==='deck'&&!S.held&&!S.cat)?clamp(S.speed/60,0,1)*.18:0,shk);
+  shk*=Math.exp(-dt*3.5);
+  /* パーティクル */
+  _vt-=dt;if(_vt>0)return;
+  if(S.mode==='air'&&AF.g>3.2){
+    _vt=.035;const sp2=(REAL[ptype]||[0,12])[1]/2,k=clamp((AF.g-3.2)/4,0,1);
+    for(const sd of [-1,1]){_tmpV.set(sd*sp2*.97,.05,1.2);plane.localToWorld(_tmpV);puffAt(_tmpV,new THREE.Vector3(0,0,0),.28+.25*k,.9+.5*k,0xffffff,.55*(.4+k*.6),1,1.6);}
+  }else if(S.cat){
+    _vt=.03;for(let i=0;i<2;i++){_tmpV.copy(plane.position);_tmpV.y-=1.2;_tmpV.x+=(Math.random()-.5)*3;_tmpV.z+=2+Math.random()*7;
+      puffAt(_tmpV,new THREE.Vector3((Math.random()-.5)*6,.8+Math.random()*2,(Math.random()-.2)*3),1.4,1.6,0xf2f6f8,.55,-.4,1.8);}
+  }else if(S.touched&&S.mode==='deck'&&S.speed>20&&S.speed<120&&!S.launched&&S.mission==='land'){
+    _vt=.06;for(const sd of [-1,1]){_tmpV.set(sd*2,-1.9,0);plane.localToWorld(_tmpV);puffAt(_tmpV,new THREE.Vector3((Math.random()-.5)*2,.5,-S.speed*.1),.7,1.3,0xcfcfcf,.5,-.2,2.2);}
+  }else _vt=.05;
+}
+{const _rr=renderer.render.bind(renderer);
+ renderer.render=function(s,c){
+  if(shakeAmt>.01&&c===camera){const a=shakeAmt*.09;_jit.set((Math.random()-.5)*a,(Math.random()-.5)*a,(Math.random()-.5)*a);camera.position.add(_jit);_rr(s,c);camera.position.sub(_jit);}
+  else _rr(s,c);};}
 renderSel('c');selPlane('hornet');
 $('menu').style.display='flex';
 requestAnimationFrame(frame);
