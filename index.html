@@ -232,6 +232,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px;font-size:13px">
       <label>海況 <select id="selSea" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:4px 6px;border-radius:6px"><option value="0">0 鏡のよう</option><option value="1">1 穏やか</option><option value="2" selected>2 やや波あり</option><option value="3">3 波が高い</option><option value="4">4 荒れている</option><option value="5">5 嵐(上級者)</option></select></label>
       <label>艦速 <select id="selKt" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:4px 6px;border-radius:6px"><option value="auto" selected>自動(艦の標準)</option><option value="0">0 kt(停止)</option><option value="15">15 kt</option><option value="25">25 kt</option><option value="30">30 kt</option></select></label>
+      <label>風 <select id="selWind" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:4px 6px;border-radius:6px"><option value="0" selected>自動(従来)</option><option value="1">強風 約30kt</option><option value="2">超強風 約55kt</option><option value="3">暴風 約80kt(最上級)</option></select></label>
     </div>
   </div>
   <button class="mid" id="mTime">時間帯:昼</button>
@@ -1107,7 +1108,7 @@ const S={mode:'menu',mission:'takeoff',x:0,y:22,z:60,heading:0,pitch:0,bank:0,sp
   arr:false,arrDecel:0,arrT:0,stopT:0,takeoffDone:false,brake:false,tdSink:0,tdX:0,bolter:false,paused:false,wire:-1,vtol:false,rotMsg:false};
 let view=1,camSnap=true,inv=false,muted=false,tt=0,menuAng=0;
 const AF={mach:0,fuel:1,sp:0,out:false,og:0,fail:false,on:false,tk:false,q:new THREE.Quaternion(),v:new THREE.Vector3(),pr:0,rr:0,yr:0,assist:true,ail:0,ele:0,rud:0,buf:0,slip:0,aoa:0,as:.27,g:1,stall:false,gam:0,gd:0,wind:new THREE.Vector3(),e:new THREE.Euler(0,0,0,'YXZ'),tq:new THREE.Quaternion(),ax:new THREE.Vector3(1,0,0),ay:new THREE.Vector3(0,1,0),az:new THREE.Vector3(0,0,1)};
-const SEA={auto:1,state:2,kt:25,v:25*.5144,tw:new THREE.Vector3(),h:0,vh:0,pt:0,rl:0};
+const SEA={wl:0,auto:1,state:2,kt:25,v:25*.5144,tw:new THREE.Vector3(),h:0,vh:0,pt:0,rl:0};
 function seaApply(dt){
   const k=[0,.15,.35,.7,1.1,1.6][SEA.state],T=tt;
   const h=k*(1.4*Math.sin(.55*T)+.6*Math.sin(.93*T+1)),pt=k*(.012*Math.sin(.5*T+.4)+.005*Math.sin(.83*T)),rl=k*(.022*Math.sin(.42*T)+.008*Math.sin(.7*T+2));
@@ -1124,6 +1125,7 @@ function reset(m){
   Object.assign(S,{heading:0,pitch:0,bank:0,vy:0,hookAmt:0,hook:false,cat:false,launched:false,touched:false,
     arr:false,arrDecel:0,arrT:0,stopT:0,takeoffDone:false,brake:false,bolter:false,paused:false,wire:-1,vtol:false,rotMsg:false});
   AF.on=false;AF.g=1;SEA.tw.set(0,0,0);if(m==='free'){const wa=Math.random()*6.283,ws=4+Math.random()*7;SEA.tw.set(Math.sin(wa)*ws,0,Math.cos(wa)*ws);}
+  if(SEA.wl>0){const ws=[0,15.4,28.3,41.2][SEA.wl],wa=m==='free'?Math.random()*6.283:(Math.random()<.5?-1:1)*(.9+Math.random()*.6);SEA.tw.set(Math.sin(wa)*ws,0,Math.cos(wa)*ws);SEA.state=Math.max(SEA.state,[0,3,4,5][SEA.wl]);const sl=$('selSea');if(sl)sl.value=SEA.state;if(SEA.wl>=2)say(['','','超強風 約55kt: 横風と突風に注意','暴風 約80kt: 機体が大きく振られます'][SEA.wl],3800);}
   if(SEA.auto)SEA.kt=CV.kt||(CV.wires?30:22);SEA.v=SEA.kt*.5144;AF.wind.set(SEA.tw.x,0,SEA.tw.z+SEA.v);AF.fuel=m==='land'?.35:1;AF.sp=0;AF.out=false;AF.og=0;AF.fail=false;S.fold=0;S.taxi=false;
   plane.visible=true;
   buildParked(m==='land'?0:cellSel);buildTargets();
@@ -1368,7 +1370,7 @@ $('bAssist').addEventListener('pointerdown',e=>{toggleAssist();e.preventDefault(
 $('bVtol').addEventListener('pointerdown',e=>{toggleVtol();e.preventDefault();});
 $('bFold').addEventListener('pointerdown',e=>{toggleFold();e.preventDefault();});
 $('bTaxi').addEventListener('pointerdown',e=>{toggleTaxi();e.preventDefault();});
-$('selSea').addEventListener('change',e=>{SEA.state=+e.target.value;});$('selKt').addEventListener('change',e=>{SEA.auto=e.target.value==='auto';SEA.kt=SEA.auto?(CV.kt||(CV.wires?30:22)):+e.target.value;SEA.v=SEA.kt*.5144;});
+$('selSea').addEventListener('change',e=>{SEA.state=+e.target.value;});$('selWind').addEventListener('change',e=>{SEA.wl=+e.target.value;});$('selKt').addEventListener('change',e=>{SEA.auto=e.target.value==='auto';SEA.kt=SEA.auto?(CV.kt||(CV.wires?30:22)):+e.target.value;SEA.v=SEA.kt*.5144;});
 $('bView').addEventListener('pointerdown',e=>{cycleView();e.preventDefault();});
 $('bCam').addEventListener('pointerdown',e=>{cycleView();e.preventDefault();});
 const bb=$('bBrake');
@@ -1549,7 +1551,7 @@ function afInit(){
 function afStep(h,sx,sy,vt,yi){
   const q=AF.q,v=AF.v,w=AF.wind,prop=!!(P.look&&P.look.prop);
   const fw=new THREE.Vector3(0,0,-1).applyQuaternion(q),up=new THREE.Vector3(0,1,0).applyQuaternion(q),rt=new THREE.Vector3(1,0,0).applyQuaternion(q);
-  const gust=S.mission==='free'?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2):new THREE.Vector3();
+  const gm=SEA.wl?[1,2,3.6,5.5][SEA.wl]*(.65+.35*Math.sin(tt*.8+Math.sin(tt*.31)*2)):1,gust=(S.mission==='free'||SEA.wl>0)?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2).multiplyScalar(gm):new THREE.Vector3();
   if(S.mode==='air'&&S.z>0&&S.z<800&&Math.abs(S.x)<50&&S.y<DECK_Y+50){const bw=(1-S.z/800)*clamp((DECK_Y+50-S.y)/50,0,1);gust.y-=bw*(SEA.v*.16+1)*(.6+.4*Math.sin(tt*2.1));gust.x+=bw*Math.sin(tt*3.7)*1.2;}
   const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
   const rho=Math.exp(-Math.max(S.y,0)/9000);
@@ -2579,6 +2581,7 @@ function ck_dAnalog(C){
     for(let a=0;a<360;a+=10){const t=a*Math.PI/180,Lg=a%30?.1:.18;g.beginPath();g.moveTo(Math.sin(t)*r*.95,-Math.cos(t)*r*.95);g.lineTo(Math.sin(t)*r*(.95-Lg),-Math.cos(t)*r*(.95-Lg));g.stroke();if(a%90===0){g.save();g.translate(Math.sin(t)*r*.62,-Math.cos(t)*r*.62);g.rotate(t);g.fillText('NESW'[a/90],0,0);g.restore();}}
     g.restore();g.fillStyle='#ffc23a';g.beginPath();g.moveTo(x,y-r*.97);g.lineTo(x-7,y-r*.76);g.lineTo(x+7,y-r*.76);g.fill();}
   [['GEAR',S.gear,'#35d46a'],['HOOK',S.hook,'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff3a2a']].forEach((a,i)=>{const y=370+i*46;g.fillStyle=a[1]?a[2]:'#1a1d1f';g.beginPath();g.arc(1390,y,16,0,7);g.fill();g.fillStyle=num;g.font='600 20px '+F;g.textAlign='left';g.fillText(a[0],1418,y);g.textAlign='center';});
+  g.fillStyle=num;g.font='600 18px '+F;g.fillText('WIND '+((SEA.tw.length()*KT)|0)+'kt',1440,498);
   ck_DT.needsUpdate=true;
 }
 let ck_hint=0,ck__cf=0,ck_hy=0,ck_hp=0,ck_hg=0;const ck_hq=new THREE.Quaternion(),ck_he=new THREE.Euler(),ck_hv=new THREE.Vector3();
@@ -2593,7 +2596,7 @@ renderer.render=function(sc,cm){
   if(ck_cur!==ptype){ck_cur=ptype;ck_C=ck_cfg(ptype);ck_stat(ck_C);ck_make(ck_C);}
   {const w=innerWidth,tH=Math.tan(camera.fov*Math.PI/360)*camera.aspect,fr=Math.max(.3,(w-(COARSE?540:0))/w);ck_pan.scale.setScalar(clamp(fr/((.6/.79)/tH),.35,1));$('bLaunch').style.bottom='34%';}
   hc.style.opacity=clamp(1-Math.abs(ck_hy)/.35-Math.abs(ck_hp)/.4,0,1)*({ww2:.3,ww2o:.3,cw:.6}[ck_C.s]||1);
-  const sh=S.mode==='air'?.0006+S.thr*.0012+((AF.aoa>AF.as*.85)?.004:0):.0004;
+  const sh=S.mode==='air'?.0006+(SEA.wl||0)*.0016+S.thr*.0012+((AF.aoa>AF.as*.85)?.004:0):.0004;
   ck_hv.set((Math.random()-.5)*sh,-ck_hg*.011+(Math.random()-.5)*sh,ck_hg*.004+(Math.random()-.5)*sh);
   ck_he.set(ck_hp,-ck_hy,0,'YXZ');ck_hq.setFromEuler(ck_he);
   const oq=camera.quaternion.clone(),op=camera.position.clone();
