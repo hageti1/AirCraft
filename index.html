@@ -234,6 +234,16 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
       <label>艦速 <select id="selKt" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:4px 6px;border-radius:6px"><option value="auto" selected>自動(艦の標準)</option><option value="0">0 kt(停止)</option><option value="15">15 kt</option><option value="25">25 kt</option><option value="30">30 kt</option></select></label>
       <label>風 <select id="selWind" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:4px 6px;border-radius:6px"><option value="0" selected>自動(従来)</option><option value="1">強風 約30kt</option><option value="2">超強風 約55kt</option><option value="3">暴風 約80kt(最上級)</option></select></label>
     </div>
+    <div class="sec">DAMAGE / 初期損傷(最初から壊す)</div>
+    <div id="preDmg" style="display:flex;gap:8px 16px;flex-wrap:wrap;margin:6px 0 6px;font-size:13px">
+      <label><input type="checkbox" data-d="ol"> 左外翼</label><label><input type="checkbox" data-d="or"> 右外翼</label>
+      <label><input type="checkbox" data-d="wl"> 左主翼(根元から)</label><label><input type="checkbox" data-d="wr"> 右主翼(根元から)</label>
+      <label><input type="checkbox" data-d="hl"> 左水平尾翼</label><label><input type="checkbox" data-d="hr"> 右水平尾翼</label>
+      <label><input type="checkbox" data-d="fn"> 垂直尾翼</label><label><input type="checkbox" data-d="en"> エンジン損傷</label>
+      <label><input type="checkbox" data-d="fi"> エンジン火災</label><label><input type="checkbox" data-d="lk"> 燃料漏れ</label>
+      <label><input type="checkbox" data-d="gr"> ギア損傷</label><label><input type="checkbox" data-d="rd"> ランダム1〜3箇所</label>
+      <button type="button" id="preClr" style="background:#16202b;color:#dfe8f0;border:1px solid #3a4a5a;padding:3px 10px;border-radius:6px">全解除</button>
+    </div>
   </div>
   <button class="mid" id="mTime">時間帯:昼</button>
   <button class="mid" id="mInv">スティック上下:上=機首上げ</button>
@@ -701,7 +711,7 @@ function _makeJet(o){
   }
   /* 翼・尾翼 */
   const mw=(st,col,flip)=>{for(const s of [-1,1]){const m=new THREE.Mesh(wingGeo(st,col,flip),VM);m.scale.x=s;g.add(m);}};
-  if(sp.W2)mw(sp.W2,top,top);mw(sp.T,wc,wc);
+  if(sp.W2)mw(sp.W2,top,top);mw(sp.T,wc,wc);ctrl.hs=g.children.slice(-2);
   if(sp.T[sp.T.length-1][3]>.8)for(const s of [-1,1]){const tg=new THREE.Group();tg.scale.x=s;g.add(tg);ctrl.elev.push(hinge(tg,sp.T,.15,.95,.32,SK(wc),.06));}
   if(sp.bp){for(const s of [-1,1]){for(const f of [.35,.92]){const xx=s*(1+f*(WW-.2));g.add(rod(V3(xx,-.4,-.4),V3(xx,1.9,-.45),.05,dark),rod(V3(xx,-.4,.2),V3(xx,1.9,-.1),.04,dark));}g.add(rod(V3(s*.8,.7,-.2),V3(s*1.5,1.9,-.4),.06,dark));}}
   if(!prop){const ant=(z,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.35),dark);m.position.set(0,y,z);m.rotation.x=.3;g.add(m);};ant(sp.C[0]+sp.C[1]+1,sp.C[2]+.3);ant(sp.C[0]-1.4,-.7);}
@@ -709,7 +719,7 @@ function _makeJet(o){
     const dd=decal(country,prop?1.5:1.2);surf(g,sp.W,.4,.3,1,dd,s);
     const dd2=decal(country,prop?1.5:1.2);surf(g,sp.W,.4,.3,-1,dd2,s);
     /* 動翼: エルロン/フラップ(可動) */
-    const wgp=new THREE.Group();wgp.scale.x=s;g.add(wgp);
+    const wgp=new THREE.Group();wgp.scale.x=s;g.add(wgp);(ctrl.wgp=ctrl.wgp||{})[s]=wgp;
     const wcM=SK(wc),w=sp.W;
     const wb=prop?bel:wc,q0=atX(w,.55),kk=q0.k,hp=q0.s;
     const inn=w.slice(0,kk+1).concat([hp]),out=[hp].concat(w.slice(kk+1));
@@ -725,7 +735,7 @@ function _makeJet(o){
   /* 垂直尾翼 */
   const F=sp.F;let finTop=null;
   for(const s of (F.n===2?[-1,1]:[0])){
-    const fg=new THREE.Group();fg.position.set(s*F.x,F.y,0);fg.rotation.z=Math.PI/2-s*F.cant;g.add(fg);
+    const fg=new THREE.Group();fg.position.set(s*F.x,F.y,0);fg.rotation.z=Math.PI/2-s*F.cant;g.add(fg);(ctrl.fin=ctrl.fin||[]).push(fg);
     fg.add(new THREE.Mesh(wingGeo(F.st,F.n===2||!sp.W2?wc:top,wc),VM));
     ctrl.rud.push(hinge(fg,F.st,.12,.92,.3,SK(F.n===2||!sp.W2?wc:top),.07));
     const L=F.st[F.st.length-1];
@@ -1126,7 +1136,7 @@ function reset(m){
     arr:false,arrDecel:0,arrT:0,stopT:0,takeoffDone:false,brake:false,bolter:false,paused:false,wire:-1,vtol:false,rotMsg:false});
   AF.on=false;AF.g=1;SEA.tw.set(0,0,0);if(m==='free'){const wa=Math.random()*6.283,ws=4+Math.random()*7;SEA.tw.set(Math.sin(wa)*ws,0,Math.cos(wa)*ws);}
   if(SEA.wl>0){const ws=[0,15.4,28.3,41.2][SEA.wl],wa=m==='free'?Math.random()*6.283:(Math.random()<.5?-1:1)*(.9+Math.random()*.6);SEA.tw.set(Math.sin(wa)*ws,0,Math.cos(wa)*ws);SEA.state=Math.max(SEA.state,[0,3,4,5][SEA.wl]);const sl=$('selSea');if(sl)sl.value=SEA.state;if(SEA.wl>=2)say(['','','超強風 約55kt: 横風と突風に注意','暴風 約80kt: 機体が大きく振られます'][SEA.wl],3800);}
-  if(SEA.auto)SEA.kt=CV.kt||(CV.wires?30:22);SEA.v=SEA.kt*.5144;AF.wind.set(SEA.tw.x,0,SEA.tw.z+SEA.v);AF.fuel=m==='land'?.35:1;AF.sp=0;AF.out=false;AF.og=0;AF.fail=false;S.fold=0;S.taxi=false;
+  if(SEA.auto)SEA.kt=CV.kt||(CV.wires?30:22);SEA.v=SEA.kt*.5144;AF.wind.set(SEA.tw.x,0,SEA.tw.z+SEA.v);AF.fuel=m==='land'?.35:1;AF.sp=0;AF.out=false;AF.og=0;AF.fail=false;S.fold=0;S.taxi=false;DMreset();DMpre();
   plane.visible=true;
   buildParked(m==='land'?0:cellSel);buildTargets();
   if(m==='takeoff'||m==='free'){
@@ -1514,7 +1524,7 @@ showResult=function(title,lines){
 };
 function crash(reason){
   if(S.mode==='crashed'||S.mode==='done')return;
-  S.mode='crashed';plane.visible=false;boom();
+  S.mode='crashed';DMbreakup();boom();
   setTimeout(()=>showResult('💥 墜落',[reason]),1400);
 }
 function landScore(base){
@@ -1537,6 +1547,7 @@ function touchdown(clr){
   if(sink>9)return crash('着艦の衝撃が強すぎます(沈下率 '+sink.toFixed(1)+' m/s)');
   if(Math.abs(S.bank)>14*D2R)return crash('翼端が甲板に接触しました');
   if(S.pitch<-9*D2R)return crash('機首から接触しました');
+if(Math.abs(S.bank)>8*D2R)DMtip(S.bank>0?1:0);if(sink>5.8)DMhard(sink);
   S.mode='deck';S.touched=true;S.tdSink=Math.max(0,sink);S.tdSpd=S.speed;S.tdX=S.x;S.bolter=false;S.y=groundY(S.z)+clr;S.vy=0;
   if(WIRES.length&&!P.stovl&&S.hookAmt<0.8)say('フックが降りていません! ボルター: スロットル最大で上昇',4000);
 }
@@ -1559,21 +1570,21 @@ function afStep(h,sx,sy,vt,yi){
   const Vs=P.stall*(1+LD().mass*.35)*(1+(AF.fuel-.5)*.1),CLm=1.5,as=(prop?17:P.stovl?16:15)*D2R,CLa=CLm/as;
   const al=Math.atan2(-va.dot(up),va.dot(fw)),be=Math.asin(clamp(va.dot(rt)/V,-1,1)),aal=Math.abs(al);
   const CL=aal<=as?CLa*al:Math.sign(al)*CLm*Math.max(.35,1-(aal-as)*2.2);
-  const kL=G/(Vs*Vs*CLm),dyn=kL*V*V*rho*(1+WS*.28),ge=1+.12*Math.exp(-Math.max(S.y-(onDeck(S.x,S.z)?DECK_Y:0)-2,0)/7),aL=dyn*CL*ge;
+  const kL=G/(Vs*Vs*CLm),dyn=kL*V*V*rho*(1+WS*.28),ge=1+.12*Math.exp(-Math.max(S.y-(onDeck(S.x,S.z)?DECK_Y:0)-2,0)/7),aL=dyn*CL*ge*DM.lk;
   AF.aoa=al;AF.as=as;AF.stall=aal>as*1.03;const mach=V/Math.max(295,340-.0045*Math.max(S.y,0));AF.mach=mach;AF.buf=clamp((aal-as*.72)/(as*.35),0,1)*clamp(V/20,0,1)+clamp((mach-(prop?.58:.92))*5,0,1)*.6;
   const ld=up.clone().addScaledVector(vh,-up.dot(vh));if(ld.lengthSq()>1e-6)ld.normalize();else ld.set(0,1,0);
   /* 推力(AB・高度・プロペラ速度低下) */
   AF.sp+=(S.thr-AF.sp)*(1-Math.exp(-h/(S.thr>AF.sp?(prop?.7:1.3):.5)));
-  AF.fuel=Math.max(0,AF.fuel-h*(.00018+.00055*AF.sp*AF.sp*(!prop&&AF.sp>.9?1.8:1)));
+  AF.fuel=Math.max(0,AF.fuel-h*(DM.leak+.00018+.00055*AF.sp*AF.sp*(!prop&&AF.sp>.9?1.8:1)));
   if(AF.fuel<=0&&!AF.out){AF.out=true;say('エンジン停止! 燃料切れ',4000);}
   const thE=AF.out?0:AF.sp;
   let aT=thE*TH()*(!prop&&thE>.9?1+(thE-.9)*3.5:1)*(prop?(rho>.62?1:Math.pow(rho/.62,1.15)):Math.pow(rho,.7));/* 過給機: 臨界高度まで出力維持 */
   if(prop){aT*=clamp(1.42-V/(P.stall*4.6),.32,1.42)*(1+Math.max(0,thE-.92)*.9);}/* 定速プロペラ効率 + 水メタノール増強 */
-  if(vt)aT*=.3;
+  if(vt)aT*=.3;aT*=DM.te;
   AF.g+=((aL+aT*Math.sin(al))/G-AF.g)*clamp(h*8,0,1);
-  if(Math.abs(AF.g)>(prop?8:11))AF.og+=h;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
+  if(Math.abs(AF.g)>(prop?8:11)*DM.gl)AF.og+=h;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
   /* 抗力: 有害+誘導+ギア/フック+エアブレーキ+失速 */
-  let aD=KK()*V*V*rho+.1*dyn*CL*CL+(S.gearAmt*P.gd+S.hookAmt*.8)*clamp(V*V/(P.appr*P.appr),0,1.8)+(S.brake?4+V*V*.0009:0)+(vt?5:0);
+  let aD=KK()*V*V*rho*(1+DM.dr)+.1*dyn*CL*CL+(S.gearAmt*P.gd+S.hookAmt*.8)*clamp(V*V/(P.appr*P.appr),0,1.8)+(S.brake?4+V*V*.0009:0)+(vt?5:0);
   if(aal>as)aD+=KK()*V*V*rho*4*Math.min(1,(aal-as)*5);
   if(prop&&thE<.15)aD+=V*V*rho*.0012*(1-thE/.15);/* 風車抵抗 */
   {const mc=prop?.62:.85;if(mach>mc)aD+=KK()*V*V*rho*(prop?30:6)*(mach-mc)*(mach-mc);}
@@ -1583,7 +1594,7 @@ function afStep(h,sx,sy,vt,yi){
   if(vt){a.y+=S.thr*2*G*fh;const dm=Math.exp(-.4*fh*h);v.x*=dm;v.z*=dm;v.y*=Math.exp(-.25*fh*h);}
   v.addScaledVector(a,h);
   /* 姿勢 */
-  const cfm=prop?clamp(1-(mach-.55)*2.2,.35,1):1,auth=clamp((V*V*rho*(1+WS*.45))/(Vs*Vs*1.5),.1,1.15)*cfm,bank=-AF.e.setFromQuaternion(q,'YXZ').z;
+  const cfm=prop?clamp(1-(mach-.55)*2.2,.35,1):1,auth=clamp((V*V*rho*(1+WS*.45))/(Vs*Vs*1.5),.1,1.15)*cfm*DM.ctl,bank=-AF.e.setFromQuaternion(q,'YXZ').z;
   const gam=Math.asin(clamp(v.y/Math.max(v.length(),1),-1,1));
   AF.gd+=((gam-AF.gam)/h-AF.gd)*clamp(h*10,0,1);AF.gam=gam;
   const Vc=Math.max(V,25);AF.ail+=(sx-AF.ail)*(1-Math.exp(-h*10));AF.ele+=(sy-AF.ele)*(1-Math.exp(-h*9));AF.rud+=(yi-AF.rud)*(1-Math.exp(-h*8));AF.slip=be;
@@ -1608,7 +1619,7 @@ function afStep(h,sx,sy,vt,yi){
     if(aal>as){const wd=Math.abs(be)>.02?Math.sign(be):(Math.sin(tt*.7)>=0?1:-1);prT-=Math.sign(al)*(aal-as)*4;rrT+=wd*(aal-as)*9+Math.sin(tt*3.1)*.5;yrT+=wd*(aal-as)*5*(prop?1.3:1);}/* 失速: 翼端失速→ウィングドロップ・スピン傾向 */
   }
   rrT+=-be*1.3*Math.min(auth,1)*(AF.assist?.5:1)-pwr*.1*lowV*(AF.assist?.4:1);/* 上反角効果・トルクロール */
-  if(prop&&mach>.6)prT-=(mach-.6)*4*(AF.assist?.4:1);/* 圧縮性による頭下げ(マッハタック) */
+  rrT+=DM.rb*(1+V*.01);prT+=DM.pb;yrT+=DM.yb;if(prop&&mach>.6)prT-=(mach-.6)*4*(AF.assist?.4:1);/* 圧縮性による頭下げ(マッハタック) */
   AF.pr+=(prT-AF.pr)*(1-Math.exp(-h*7));AF.rr+=(rrT-AF.rr)*(1-Math.exp(-h*8));AF.yr+=(yrT-AF.yr)*(1-Math.exp(-h*5));
   const dq=AF.tq;
   dq.setFromAxisAngle(AF.ax,AF.pr*h);q.multiply(dq);
@@ -1623,7 +1634,7 @@ function afRun(dt,sx,sy,vt){
   const e=AF.e.setFromQuaternion(AF.q,'YXZ');
   S.pitch=e.x;S.heading=e.y;S.bank=-e.z;S.speed=AF.v.clone().sub(AF.wind).length();S.vy=AF.v.y;
   if(AF.tk&&S.y>DECK_Y+35)AF.tk=false;
-  if(AF.fail){AF.fail=false;AF.og=0;crash('過大なG荷重で主翼が破損しました');}
+  if(AF.fail){AF.fail=false;AF.og=0;DMstress();}
 }
 function toggleAssist(){
   AF.assist=!AF.assist;const b=$('bAssist');b.textContent='補助 '+(AF.assist?'ON':'OFF');b.classList.toggle('on',AF.assist);
@@ -2146,7 +2157,7 @@ function stepWorld(dt){
     if(O.flare<=0)q.v.lerp(me.clone().sub(q.m.position).setLength(240),Math.min(1,dt*.8));
     q.m.position.addScaledVector(q.v,dt);puff(q.m.position);
     const hit=q.m.position.distanceTo(me)<14&&O.flare<=0;
-    if(hit||q.t>8){W.root.remove(q.m);W.ms.splice(i,1);if(hit&&S.mode==='air'){bm(me,8,.8);if(++O.dmg>=3)crash('敵ミサイルにより撃墜されました');}}
+    if(hit||q.t>8){W.root.remove(q.m);W.ms.splice(i,1);if(hit&&S.mode==='air'){bm(me,8,.8);DMhit();if(++O.dmg>=3)crash('敵ミサイルにより撃墜されました');}}
   }
   PJ.forEach(p=>{
     const prev=p.pv||(p.pv=p.m.position.clone()),seg=new THREE.Line3(prev,p.m.position),c=V(0,0,0);
@@ -2362,8 +2373,95 @@ function ck_ret(kind){const c=document.createElement('canvas');c.width=c.height=
     if(kind==='gm2'){g.beginPath();g.arc(64,64,18,0,7);g.stroke();for(let i=0;i<6;i++){const a=i*1.047;g.fillRect(64+Math.sin(a)*28-3,64-Math.cos(a)*28-3,6,6);}}}
   return new THREE.CanvasTexture(c);}
 const ck_RTS={};
+
+/* ===== 損傷・部品脱落・墜落物理 ===== */
+window.DM={lk:1,te:1,gl:1,dr:0,gdr:0,leak:0,ctl:1,rb:0,pb:0,yb:0,hole:0,in:[1,1],out:[1,1],hs:[1,1],fin:1,eng:1,fire:0,shake:0,fireT:0,idleT:0,t0:0,ys:1,rec:[],deb:[],wreck:null,bk:null,sp:8,acc:0};
+const DMq=new THREE.Quaternion(),DMa=new THREE.Vector3(),DMV=(x,y,z)=>new THREE.Vector3(x,y,z),DMc=()=>jet&&jet.ctrl,DMr=a=>(Math.random()-.5)*a;
+const DMp=(p,v,s,l,c,o,gr,gw)=>puffAt(p.clone(),v,s,l,c,o,gr,gw);
+const DMw=(o)=>{const p=DMV();(o||plane).getWorldPosition(p);return p;};
+function DMcalc(){const d=DM,A=[0,1].map(i=>d.in[i]*(.55+.45*d.out[i]));
+  const lostW=(2-d.in[0]-d.in[1])+(2-d.out[0]-d.out[1]),lostT=(2-d.hs[0]-d.hs[1])+(1-d.fin);
+  d.lk=(A[0]+A[1])/2*(.88+.06*(d.hs[0]+d.hs[1]))*(1-d.hole);d.rb=-(A[1]-A[0])*1.8;
+  d.gl=clamp(.4+.6*Math.min(A[0],A[1]),.4,1);d.ctl=clamp(1-.13*lostW-.2*lostT,.3,1);
+  d.pb=-.17*(2-d.hs[0]-d.hs[1]);d.yb=(1-d.fin)*d.ys*.14;d.dr=.15*lostW+.2*(1-d.fin)+.1*(2-d.hs[0]-d.hs[1])+d.gdr;
+  d.te=d.eng<=0?0:.25+.75*d.eng;if(d.eng<=0&&!AF.out)AF.out=true;
+  if((lostW||lostT)&&AF.assist&&typeof toggleAssist==='function'){toggleAssist();say('損傷により飛行補助が使用できません',3200);}}
+function DMbk(){const c=DMc();if(c&&!DM.bk)DM.bk={c:c,fold:c.fold.slice(),ail:c.ail.slice()};}
+function DMdet(o,sp,burn,life){if(!o||!o.parent)return;const d=DM;d.rec.push({o:o,p:o.parent,pos:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()});if(d.quiet){o.visible=false;return;}scene.attach(o);
+  const fw=DMV(0,0,-1).applyQuaternion(plane.quaternion).multiplyScalar((S.speed||0)*.7);fw.add(DMV(DMr(sp),Math.random()*sp*.5+1,DMr(sp)));
+  d.deb.push({o:o,v:fw,w:DMV(DMr(7),DMr(7),DMr(9)),t:0,life:life||20,burn:!!burn,wreck:0,sunk:0});}
+function DMburst(p,n,col,sz){if(DM.quiet)return;for(let i=0;i<n;i++)DMp(p,DMV(DMr(16),Math.random()*10,DMr(16)),sz||2,.8+Math.random()*.8,i%2?col:0x333333,.9,-1,1.6);}
+function DMouter(i){const c=DMc(),d=DM;if(!c||!d.in[i]||!d.out[i])return;DMbk();const fp=d.bk.fold[i];if(!fp)return;d.out[i]=0;c.fold=c.fold.filter(x=>x!==fp);c.ail[i?0:1]=null;
+  const p=DMw(fp);DMdet(fp,9,Math.random()<.6);DMburst(p,10,0xff9a2a,2.4);}
+function DMwing(i){const c=DMc(),d=DM;if(!c||!d.in[i])return;DMbk();const g=c.wgp&&c.wgp[i?1:-1];if(!g)return;d.in[i]=0;d.out[i]=0;c.ail[i?0:1]=null;const p=DMw(g);DMdet(g,11,true);DMburst(p,14,0xff8a22,3);}
+function DMtail(k,i){const c=DMc(),d=DM;if(!c)return;DMbk();
+  if(k==='fin'){if(!d.fin)return;d.fin=0;d.ys=Math.random()<.5?-1:1;(c.fin||[]).forEach(f=>{DMburst(DMw(f),6,0xff9a2a,2);DMdet(f,8,false);});}
+  else{if(!d.hs[i])return;d.hs[i]=0;const h=c.hs&&c.hs[i];if(h){DMburst(DMw(h),6,0xff9a2a,2);DMdet(h,8,false);}const e=c.elev&&c.elev[i];if(e&&e.parent&&e.parent!==scene)DMdet(e.parent,8,false);}}
+window.DMstress=function(){const d=DM;DMbk();const A=[0,1].map(i=>d.in[i]*(.55+.45*d.out[i]));const i=A[0]===A[1]?(Math.random()<.5?0:1):(A[0]<A[1]?0:1),sd=i?'右':'左';
+  if(d.in[i]&&d.out[i]){DMouter(i);say('過大なG! '+sd+'主翼の外翼が破断',3800);}
+  else if(d.in[i]){DMwing(i);say('主翼が根元から脱落! '+sd+'翼',3800);}
+  DMcalc();if(!d.in[0]&&!d.in[1])crash('両主翼を失い、機体が分解しました');};
+window.DMtip=function(i){const d=DM;if(!d.out[i])return;DMouter(i);DMcalc();say('翼端が甲板に接触! '+(i?'右':'左')+'外翼を損傷',3200);};
+window.DMhard=function(sink){DM.gdr+=.08;DMcalc();say('強い接地(沈下率 '+sink.toFixed(1)+' m/s): ギアを損傷',3000);};
+window.DMhit=function(){const d=DM,r=Math.random(),i=Math.random()<.5?0:1;DMbk();const p=DMw(plane);DMburst(p,12,0xff8a22,2.6);
+  if(r<.3){if(d.out[i]&&d.in[i]&&Math.random()<.5){DMouter(i);say('被弾! '+(i?'右':'左')+'主翼の外翼が脱落',3400);}else{d.hole=Math.min(.5,d.hole+.12);say('被弾! 主翼に穴: 揚力低下',3000);}}
+  else if(r<.55){d.eng=Math.max(0,d.eng-.45);if(Math.random()<.6&&!d.fire){d.fire=1;d.fireT=0;say('エンジン火災! スロットルを絞って消火を試みる',4200);}else say('エンジン被弾: 出力低下',3000);}
+  else if(r<.75){if(d.fin&&Math.random()<.5){DMtail('fin');say('被弾! 垂直尾翼が脱落',3400);}else if(d.hs[i]){DMtail('hs',i);say('被弾! 水平尾翼が脱落',3400);}else{d.hole=Math.min(.5,d.hole+.1);}}
+  else{d.leak=.006;say('燃料タンク被弾: 燃料漏れ',3200);}
+  DMcalc();};
+window.DMbreakup=function(){const d=DM;if(!plane||d.wreck)return;
+  if(DMc()){DMbk();d.sp=14;[0,1].forEach(i=>DMwing(i));DMtail('fin');[0,1].forEach(i=>DMtail('hs',i));}
+  const w=plane.clone(true);w.visible=true;w.traverse(o=>{if(o.material&&o.material.blending===THREE.AdditiveBlending)o.visible=false;});scene.add(w);plane.visible=false;d.wreck=w;
+  const fw=DMV(0,0,-1).applyQuaternion(plane.quaternion).multiplyScalar((S.speed||0)*.75);fw.y+=(S.vy||0)*.5;
+  d.deb.push({o:w,v:fw,w:DMV(DMr(1.2),DMr(1.2),DMr(2.5)),t:0,life:70,burn:true,wreck:1,sunk:0});
+  if(S.y<8)for(let i=0;i<26;i++)DMp(DMV(S.x,.5,S.z),DMV(DMr(16),8+Math.random()*16,DMr(16)),3+Math.random()*3,1.6,0xe8f4ff,.8,6,.8);};
+window.DMreset=function(){const d=DM;d.deb.forEach(b=>{if(b.o.parent)b.o.parent.remove(b.o);});d.deb.length=0;
+  d.rec.forEach(r=>{r.p.add(r.o);r.o.position.copy(r.pos);r.o.quaternion.copy(r.q);r.o.scale.copy(r.s);r.o.visible=true;});d.rec.length=0;
+  if(d.bk&&jet&&jet.ctrl===d.bk.c){const c=jet.ctrl;c.fold=d.bk.fold.slice();c.ail.length=0;d.bk.ail.forEach((x,k)=>{c.ail[k]=x;});}
+  d.bk=null;d.wreck=null;Object.assign(d,{lk:1,te:1,gl:1,dr:0,gdr:0,leak:0,ctl:1,rb:0,pb:0,yb:0,hole:0,in:[1,1],out:[1,1],hs:[1,1],fin:1,eng:1,fire:0,shake:0,fireT:0,idleT:0,t0:0,ys:1,sp:8});};
+window.DMupdate=function(){const d=DM,now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(d.t0||now))/1000));d.t0=now;if(!plane)return;
+  const live=S.mode==='air'||S.mode==='deck';
+  if(live){
+    const sm=(d.eng<.75?.6:0)+(d.fire?1:0)+(d.hole>0?.3:0);d.shake=Math.min(1,(d.fire?.5:0)+(1-d.ctl)*.8+(d.eng<.5?.3:0));
+    if(d.leak>0&&S.mode==='air'){const p=DMV(0,0,0);plane.localToWorld(p.set(d.in[1]?3:-3,0,1));if(Math.random()<dt*14)DMp(p,AF.v.clone().multiplyScalar(.5).add(DMV(DMr(2),-1,DMr(2))),1.4,1.2,0xdde8f0,.5,1,1.2);}
+    if(sm>0){const p=DMV(0,.5,6);plane.localToWorld(p);const bv=AF.v.clone().multiplyScalar(.3);
+      if(Math.random()<dt*20*sm)DMp(p,bv.clone().add(DMV(DMr(2),1.5,DMr(2))),2.2,2.6,d.fire?0x1c1c1c:0x666666,.7,-2,1.4);
+      if(d.fire&&Math.random()<dt*28)DMp(p,bv.clone().add(DMV(DMr(2),.5,DMr(2))),2.4,.5,0xff7a1a,.9,-1,2.2);}
+    if(d.fire&&S.mode==='air'){d.fireT+=dt;d.eng=Math.max(0,d.eng-dt*.03);DMcalc();
+      if(S.thr<.12)d.idleT+=dt;else d.idleT=Math.min(0,d.idleT);
+      if(d.idleT>3){if(Math.random()<.55){d.fire=0;d.idleT=0;say('消火成功',2500);}else{d.idleT=-6;say('火災が続いている…',2200);}}
+      if(d.fireT>16)crash('エンジン火災が燃料に引火し、機体が爆発しました');}
+  }
+  for(let i=d.deb.length-1;i>=0;i--){const b=d.deb[i],o=b.o;b.t+=dt;
+    b.v.y-=9.8*dt;b.v.multiplyScalar(1-dt*(b.wreck?.06:.22));o.position.addScaledVector(b.v,dt);
+    const wl=b.w.length();if(wl>1e-3){DMq.setFromAxisAngle(DMa.copy(b.w).normalize(),wl*dt);o.quaternion.premultiply(DMq);}
+    const px=o.position.x,pz=o.position.z,deck=onDeck(px,pz),gy=deck?groundY(pz)+deckDyn(px,pz):0,off=b.wreck?1.3:.3;
+    if(o.position.y<gy+off&&b.v.y<0){
+      if(deck&&!b.sunk){o.position.y=gy+off;if(b.v.y<-3)for(let k=0;k<4;k++)DMp(o.position,DMV(DMr(8),2+Math.random()*5,DMr(8)),1,.4,0xffc060,.9,9,.6);b.v.y*=-.22;b.v.x*=.72;b.v.z*=.72;b.w.multiplyScalar(.55);}
+      else if(!deck){if(!b.sunk){b.sunk=b.t;for(let k=0;k<10;k++)DMp(o.position,DMV(DMr(9),5+Math.random()*9,DMr(9)),2.5,1.2,0xe8f4ff,.8,6,.8);b.v.multiplyScalar(.3);b.w.multiplyScalar(.3);}
+        b.v.y=-(b.wreck?1.6:.9);b.v.x*=.96;b.v.z*=.96;if(b.t-b.sunk>(b.wreck?6:3.5))b.life=0;}}
+    if(b.burn&&!b.sunk&&Math.random()<dt*(b.wreck?22:9)){DMp(o.position,DMV(DMr(2),2,DMr(2)),b.wreck?3:1.6,b.wreck?2.8:1.8,Math.random()<.35?0xff7a1a:0x222222,.75,-2,1.5);}
+    if(b.t>b.life){if(o.parent)o.parent.remove(o);d.deb.splice(i,1);}}
+  if(d.wreck&&S.mode==='crashed'&&d.wreck.parent){S.x=d.wreck.position.x;S.y=Math.max(d.wreck.position.y,1);S.z=d.wreck.position.z;}
+};
+
+
+window.DMsel={};
+window.DMpre=function(){const q=window.DMsel,sel=Object.assign({},q);if(!Object.keys(q).some(k=>q[k]))return;
+  if(sel.rd){const ks=['ol','or','wl','wr','hl','hr','fn','en','fi','lk','gr'];for(let n=1+Math.floor(Math.random()*3);n>0;n--)sel[ks[Math.floor(Math.random()*ks.length)]]=true;}
+  const d=DM;d.quiet=true;DMbk();
+  if(sel.wl)DMwing(0);if(sel.wr)DMwing(1);if(sel.ol)DMouter(0);if(sel.or)DMouter(1);
+  if(sel.hl)DMtail('hs',0);if(sel.hr)DMtail('hs',1);if(sel.fn)DMtail('fin');
+  d.quiet=false;
+  if(sel.en)d.eng=Math.min(d.eng,.5);if(sel.fi){d.fire=1;d.fireT=0;d.eng=Math.min(d.eng,.7);}if(sel.lk)d.leak=.006;if(sel.gr)d.gdr=.15;
+  DMcalc();
+  const nm={ol:'左外翼',or:'右外翼',wl:'左主翼',wr:'右主翼',hl:'左水平尾翼',hr:'右水平尾翼',fn:'垂直尾翼',en:'エンジン損傷',fi:'エンジン火災',lk:'燃料漏れ',gr:'ギア損傷'};
+  say('初期損傷: '+Object.keys(nm).filter(k=>sel[k]).map(k=>nm[k]).join('・'),5000);};
+document.querySelectorAll('#preDmg input').forEach(e=>e.addEventListener('change',()=>{DMsel[e.dataset.d]=e.checked;}));
+$('preClr').addEventListener('click',()=>{document.querySelectorAll('#preDmg input').forEach(e=>{e.checked=false;});window.DMsel={};});
+
 /* ===== 操縦席から見える主翼(機体ごとの形・位置・国籍マーク・動く補助翼) ===== */
-let ck_AIL=[];
+let ck_AIL=[],ck_WG=[];
 const ck_AW={ /* [x,y,z,[[長さ,上反角,後退角,翼弦,厚さ],...]] */
  f6f:[.5,-.5,-.2,[[1.2,0,.03,2.2,.15],[2.4,.1,0,1.6,.1]]],
  f4u:[.4,-.4,-.1,[[.9,-.38,0,2.3,.14],[2.8,.8,.1,1.6,.1]]],
@@ -2395,13 +2493,13 @@ const ck_AW={ /* [x,y,z,[[長さ,上反角,後退角,翼弦,厚さ],...]] */
  f35bj:[.5,-.3,.7,[[3.2,0,.55,3.4,.08]]],f35bu:[.5,-.3,.7,[[3.2,0,.55,3.4,.08]]],f35bm:[.5,-.3,.7,[[3.2,0,.55,3.4,.08]]],
  trainer:[.55,-.45,.1,[[2.0,0,.1,2.5,.12],[2.0,.1,0,1.7,.08]]]};
 function ck_wing(id,C){
-  ck_AIL=[];const A=ck_AW[id];if(!A)return;const PI=Math.PI,lk=PLANES[id].look||{},col=lk.wing||lk.body||(C.prop?0x9aa08a:0x7d848c);
+  ck_AIL=[];ck_WG=[];const A=ck_AW[id];if(!A)return;const PI=Math.PI,lk=PLANES[id].look||{},col=lk.wing||lk.body||(C.prop?0x9aa08a:0x7d848c);
   const mat=new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.3,side:THREE.DoubleSide});
   const cn=PLANES[id].c;let dm=null;try{dm=new THREE.MeshStandardMaterial({map:decalTex(cn),transparent:true,alphaTest:.15,roughness:.6,metalness:0,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide});}catch(e){}
   [-1,1].forEach(k=>{
-    const root=new THREE.Group();root.position.set(k*A[0],A[1],A[2]);root.scale.x=k;ck_CK.add(root);let par=root;
+    const root=new THREE.Group();root.position.set(k*A[0],A[1],A[2]);root.scale.x=k;ck_CK.add(root);ck_WG[(k+1)/2]={root:root,outer:null};let par=root;
     A[3].forEach((sg,i)=>{
-      const gp=new THREE.Group();gp.position.x=i?A[3][i-1][0]:0;gp.rotation.z=sg[1];gp.rotation.y=-sg[2];par.add(gp);
+      const gp=new THREE.Group();gp.position.x=i?A[3][i-1][0]:0;gp.rotation.z=sg[1];gp.rotation.y=-sg[2];par.add(gp);if(i===1)ck_WG[(k+1)/2].outer=gp;
       ck_add(new THREE.BoxGeometry(sg[0],sg[4],sg[3]),mat,sg[0]/2,0,0,gp);
       ck_add(new THREE.CylinderGeometry(sg[4]/2,sg[4]/2,sg[0],10),mat,sg[0]/2,0,-sg[3]/2,gp).rotation.z=PI/2;
       if(dm&&i===Math.min(1,A[3].length-1)){const d=ck_add(new THREE.PlaneGeometry(Math.min(sg[3]*.8,1.1),Math.min(sg[3]*.8,1.1)),dm,sg[0]*.5,sg[4]/2+.004,.05,gp);d.rotation.x=-PI/2;}
@@ -2587,7 +2685,7 @@ function ck_dAnalog(C){
 let ck_hint=0,ck__cf=0,ck_hy=0,ck_hp=0,ck_hg=0;const ck_hq=new THREE.Quaternion(),ck_he=new THREE.Euler(),ck_hv=new THREE.Vector3();
 const ck__r3=renderer.render.bind(renderer);
 renderer.render=function(sc,cm){
-  const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
+  if(sc===scene&&cm===camera)DMupdate();const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
   if(main){ck_CK.visible=on;$('rud').style.display=COARSE&&(S.mode==='air'||(S.mode==='deck'&&!S.held))?'block':'none';$('look').style.display=COARSE&&on?'block':'none';if(on&&COARSE&&!ck_hint){ck_hint=1;say('画面をスワイプして見回し',2600);}}
   if(!on){if(main){hc.style.opacity=1;$('bLaunch').style.bottom='';}return ck__r3(sc,cm);}
   /* 頭の動き: J/Lで左右、N/Mで上下を見る(タッチは画面スワイプ)。Gで頭が沈み、失速近くで振動 */
@@ -2596,7 +2694,7 @@ renderer.render=function(sc,cm){
   if(ck_cur!==ptype){ck_cur=ptype;ck_C=ck_cfg(ptype);ck_stat(ck_C);ck_make(ck_C);}
   {const w=innerWidth,tH=Math.tan(camera.fov*Math.PI/360)*camera.aspect,fr=Math.max(.3,(w-(COARSE?540:0))/w);ck_pan.scale.setScalar(clamp(fr/((.6/.79)/tH),.35,1));$('bLaunch').style.bottom='34%';}
   hc.style.opacity=clamp(1-Math.abs(ck_hy)/.35-Math.abs(ck_hp)/.4,0,1)*({ww2:.3,ww2o:.3,cw:.6}[ck_C.s]||1);
-  const sh=S.mode==='air'?.0006+(SEA.wl||0)*.0016+S.thr*.0012+((AF.aoa>AF.as*.85)?.004:0):.0004;
+  const sh=S.mode==='air'?.0006+DM.shake*.004+(SEA.wl||0)*.0016+S.thr*.0012+((AF.aoa>AF.as*.85)?.004:0):.0004;
   ck_hv.set((Math.random()-.5)*sh,-ck_hg*.011+(Math.random()-.5)*sh,ck_hg*.004+(Math.random()-.5)*sh);
   ck_he.set(ck_hp,-ck_hy,0,'YXZ');ck_hq.setFromEuler(ck_he);
   const oq=camera.quaternion.clone(),op=camera.position.clone();
@@ -2610,6 +2708,7 @@ renderer.render=function(sc,cm){
   ck_TH.rotation.x=-(S.thr-.4)*.9;ck_GH.rotation.x+=((S.gear?.45:-.45)-ck_GH.rotation.x)*.2;ck_HH.rotation.x+=((S.hook?.45:-.45)-ck_HH.rotation.x)*.2;
   const ru=(keys.KeyE?1:0)-(keys.KeyQ?1:0)+(touch.rud||0)+sx*.25;ck_PD[0].position.z=-.35-ru*.03;ck_PD[1].position.z=-.35+ru*.03;
   if(ck_PR){const th=S.thr,d=ck_PR.userData.disc;ck_PR.children.forEach(m=>{if(m!==d)m.visible=th<.3;});ck_PR.rotation.z=tt*(6+th*40);d.material.opacity=th>.3?.05+th*.08:0;}
+  ck_WG.forEach((g,i)=>{if(g){g.root.visible=!!DM.in[i];if(g.outer)g.outer.visible=!!DM.out[i];}});
   ck_AIL.forEach(a=>{a.g.rotation.x+=((-a.k*(S.cx||0)*.35)-a.g.rotation.x)*.3;});
   if(ck_NZ)ck_NZ.rotation.x+=((S.vtol?.9:0)-ck_NZ.rotation.x)*.1;
   const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();ck__r3(ck_CS,ck_CC);renderer.autoClear=ac;
