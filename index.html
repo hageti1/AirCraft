@@ -166,6 +166,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 #rud.act .rk{transition:none;background:rgba(255,200,60,.55)}
 #rud .rl{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:700 11px sans-serif;color:rgba(255,255,255,.75);letter-spacing:.08em;pointer-events:none}
 #look{position:absolute;left:0;right:0;top:64px;bottom:0;pointer-events:auto;touch-action:none;display:none}
+#bEject{position:absolute;left:calc(10px + env(safe-area-inset-left));top:64px;width:84px;height:40px;border-radius:10px;border:2px solid #ff6a5a;background:rgba(160,20,10,.55);color:#fff;font:700 15px sans-serif;display:none;pointer-events:auto}
 </style>
 <style>#canopy{display:none!important}</style>
 </head>
@@ -193,6 +194,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
   <div id="gs"><div class="gtrack"><div class="gmid"></div><div id="gdot"></div></div><div class="glabel">GS</div></div>
   <div id="lu"><div class="ltrack"><div class="lmid"></div><div id="ldot"></div></div></div>
   <div id="look"></div>
+  <button id="bEject">脱出</button>
   <div id="joy"><div id="jbase"><div id="jknob"></div></div></div>
   <div id="armory"><div class="ah">ARMAMENT / DECK CELL</div><div id="aCells"></div><div id="aLoads"></div><div id="aSpec" style="opacity:.85;font-size:11px;line-height:1.5"></div></div>
   <div id="rud"><div class="rt"></div><div class="rk"></div><div class="rl" style="left:12px">◀ ラダー</div><div class="rl" style="right:12px">ラダー ▶</div></div>
@@ -246,6 +248,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
     </div>
   </div>
   <button class="mid" id="mTime">時間帯:昼</button>
+  <button class="mid" id="mWx">天候:晴れ</button>
   <button class="mid" id="mInv">スティック上下:上=機首上げ</button>
   <button class="mid" id="mHelp">操作説明</button>
   <div class="help" id="helpBox" style="display:none">
@@ -270,6 +273,11 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+/* 損傷システムの先行定義(起動時の呼び出し対策。実体は後方で上書きされる) */
+window.DM={lk:1,te:1,gl:1,dr:0,gdr:0,leak:0,ctl:1,rb:0,pb:0,yb:0,hole:0,in:[1,1],out:[1,1],hs:[1,1],fin:1,eng:1,fire:0,shake:0,fireT:0,idleT:0,t0:0,ys:1,rec:[],deb:[],wreck:null,bk:null,sp:8,acc:0};
+window.DMsel=window.DMsel||{};
+window.DMeject=window.DMpilot=window.wxUpdate=window.DMreset=window.DMpre=window.DMupdate=window.DMbreakup=window.DMstress=window.DMtip=window.DMhard=window.DMhit=function(){};
+
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1562,7 +1570,7 @@ function afInit(){
 function afStep(h,sx,sy,vt,yi){
   const q=AF.q,v=AF.v,w=AF.wind,prop=!!(P.look&&P.look.prop);
   const fw=new THREE.Vector3(0,0,-1).applyQuaternion(q),up=new THREE.Vector3(0,1,0).applyQuaternion(q),rt=new THREE.Vector3(1,0,0).applyQuaternion(q);
-  const gm=SEA.wl?[1,2,3.6,5.5][SEA.wl]*(.65+.35*Math.sin(tt*.8+Math.sin(tt*.31)*2)):1,gust=(S.mission==='free'||SEA.wl>0)?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2).multiplyScalar(gm):new THREE.Vector3();
+  const gm=SEA.wl?[1,2,3.6,5.5][SEA.wl]*(.65+.35*Math.sin(tt*.8+Math.sin(tt*.31)*2)):(WX.i===3?2.4:WX.i===2?1.5:1),gust=(S.mission==='free'||SEA.wl>0||WX.i>=2)?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2).multiplyScalar(gm):new THREE.Vector3();
   if(S.mode==='air'&&S.z>0&&S.z<800&&Math.abs(S.x)<50&&S.y<DECK_Y+50){const bw=(1-S.z/800)*clamp((DECK_Y+50-S.y)/50,0,1);gust.y-=bw*(SEA.v*.16+1)*(.6+.4*Math.sin(tt*2.1));gust.x+=bw*Math.sin(tt*3.7)*1.2;}
   const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
   const rho=Math.exp(-Math.max(S.y,0)/9000);
@@ -2405,7 +2413,7 @@ window.DMtip=function(i){const d=DM;if(!d.out[i])return;DMouter(i);DMcalc();say(
 window.DMhard=function(sink){DM.gdr+=.08;DMcalc();say('強い接地(沈下率 '+sink.toFixed(1)+' m/s): ギアを損傷',3000);};
 window.DMhit=function(){const d=DM,r=Math.random(),i=Math.random()<.5?0:1;DMbk();const p=DMw(plane);DMburst(p,12,0xff8a22,2.6);
   if(r<.3){if(d.out[i]&&d.in[i]&&Math.random()<.5){DMouter(i);say('被弾! '+(i?'右':'左')+'主翼の外翼が脱落',3400);}else{d.hole=Math.min(.5,d.hole+.12);say('被弾! 主翼に穴: 揚力低下',3000);}}
-  else if(r<.55){d.eng=Math.max(0,d.eng-.45);if(Math.random()<.6&&!d.fire){d.fire=1;d.fireT=0;say('エンジン火災! スロットルを絞って消火を試みる',4200);}else say('エンジン被弾: 出力低下',3000);}
+  else if(r<.55){d.eng=Math.max(0,d.eng-.45);if(Math.random()<.6&&!d.fire){d.fire=1;d.fireT=0;say('エンジン火災! スロットルを絞って消火(脱出はPを2回)',4200);}else say('エンジン被弾: 出力低下',3000);}
   else if(r<.75){if(d.fin&&Math.random()<.5){DMtail('fin');say('被弾! 垂直尾翼が脱落',3400);}else if(d.hs[i]){DMtail('hs',i);say('被弾! 水平尾翼が脱落',3400);}else{d.hole=Math.min(.5,d.hole+.1);}}
   else{d.leak=.006;say('燃料タンク被弾: 燃料漏れ',3200);}
   DMcalc();};
@@ -2415,7 +2423,7 @@ window.DMbreakup=function(){const d=DM;if(!plane||d.wreck)return;
   const fw=DMV(0,0,-1).applyQuaternion(plane.quaternion).multiplyScalar((S.speed||0)*.75);fw.y+=(S.vy||0)*.5;
   d.deb.push({o:w,v:fw,w:DMV(DMr(1.2),DMr(1.2),DMr(2.5)),t:0,life:70,burn:true,wreck:1,sunk:0});
   if(S.y<8)for(let i=0;i<26;i++)DMp(DMV(S.x,.5,S.z),DMV(DMr(16),8+Math.random()*16,DMr(16)),3+Math.random()*3,1.6,0xe8f4ff,.8,6,.8);};
-window.DMreset=function(){const d=DM;d.deb.forEach(b=>{if(b.o.parent)b.o.parent.remove(b.o);});d.deb.length=0;
+window.DMreset=function(){const d=DM;if(d.pil&&d.pil.g.parent)d.pil.g.parent.remove(d.pil.g);d.pil=null;d.deb.forEach(b=>{if(b.o.parent)b.o.parent.remove(b.o);});d.deb.length=0;
   d.rec.forEach(r=>{r.p.add(r.o);r.o.position.copy(r.pos);r.o.quaternion.copy(r.q);r.o.scale.copy(r.s);r.o.visible=true;});d.rec.length=0;
   if(d.bk&&jet&&jet.ctrl===d.bk.c){const c=jet.ctrl;c.fold=d.bk.fold.slice();c.ail.length=0;d.bk.ail.forEach((x,k)=>{c.ail[k]=x;});}
   d.bk=null;d.wreck=null;Object.assign(d,{lk:1,te:1,gl:1,dr:0,gdr:0,leak:0,ctl:1,rb:0,pb:0,yb:0,hole:0,in:[1,1],out:[1,1],hs:[1,1],fin:1,eng:1,fire:0,shake:0,fireT:0,idleT:0,t0:0,ys:1,sp:8});};
@@ -2442,7 +2450,8 @@ window.DMupdate=function(){const d=DM,now=performance.now(),dt=Math.min(.05,Math
         b.v.y=-(b.wreck?1.6:.9);b.v.x*=.96;b.v.z*=.96;if(b.t-b.sunk>(b.wreck?6:3.5))b.life=0;}}
     if(b.burn&&!b.sunk&&Math.random()<dt*(b.wreck?22:9)){DMp(o.position,DMV(DMr(2),2,DMr(2)),b.wreck?3:1.6,b.wreck?2.8:1.8,Math.random()<.35?0xff7a1a:0x222222,.75,-2,1.5);}
     if(b.t>b.life){if(o.parent)o.parent.remove(o);d.deb.splice(i,1);}}
-  if(d.wreck&&S.mode==='crashed'&&d.wreck.parent){S.x=d.wreck.position.x;S.y=Math.max(d.wreck.position.y,1);S.z=d.wreck.position.z;}
+  if(d.pil)DMpilot(dt);
+  else if(d.wreck&&S.mode==='crashed'&&d.wreck.parent){S.x=d.wreck.position.x;S.y=Math.max(d.wreck.position.y,1);S.z=d.wreck.position.z;}
 };
 
 
@@ -2459,6 +2468,64 @@ window.DMpre=function(){const q=window.DMsel,sel=Object.assign({},q);if(!Object.
   say('初期損傷: '+Object.keys(nm).filter(k=>sel[k]).map(k=>nm[k]).join('・'),5000);};
 document.querySelectorAll('#preDmg input').forEach(e=>e.addEventListener('change',()=>{DMsel[e.dataset.d]=e.checked;}));
 $('preClr').addEventListener('click',()=>{document.querySelectorAll('#preDmg input').forEach(e=>{e.checked=false;});window.DMsel={};});
+
+
+/* ===== 天候(霧・雨・嵐/雷)・脱出・警告灯 ===== */
+window.WX={i:0};
+const WXD=[{n:'晴れ',f:[1200,7000],k:1,r:0},{n:'霧',f:[30,1100],k:.85,r:0},{n:'雨',f:[150,3200],k:.6,r:1},{n:'嵐(雷雨)',f:[80,2000],k:.4,r:2}];
+const WXN=1400,wxGeo=new THREE.BufferGeometry(),wxP=new Float32Array(WXN*6),wxL=new Float32Array(WXN*3);
+for(let i=0;i<WXN;i++){wxL[i*3]=(Math.random()-.5)*80;wxL[i*3+1]=(Math.random()-.5)*50;wxL[i*3+2]=(Math.random()-.5)*80;}
+wxGeo.setAttribute('position',new THREE.BufferAttribute(wxP,3));
+const wxRain=new THREE.LineSegments(wxGeo,new THREE.LineBasicMaterial({color:0xb4c8dc,transparent:true,opacity:.4,depthWrite:false,fog:false}));wxRain.frustumCulled=false;wxRain.visible=false;scene.add(wxRain);
+const wxBoltGeo=new THREE.BufferGeometry();wxBoltGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(15*3),3));
+const wxBolt=new THREE.Line(wxBoltGeo,new THREE.LineBasicMaterial({color:0xeaf2ff,fog:false,transparent:true,opacity:.95}));wxBolt.frustumCulled=false;wxBolt.visible=false;scene.add(wxBolt);
+let wxT=0,wxFlash=0,wxNext=8,wxBH=0,wxBS=0,wxAud=null;
+function wxApply(){const w=WXD[WX.i];scene.fog.near=w.f[0];scene.fog.far=w.f[1];hemi.intensity*=w.k;sun.intensity*=w.k;
+  if(WX.i)scene.fog.color.lerp(new THREE.Color(todI===2?0x151a22:0x7d8791),.55);}
+const _wxTod=setTod;setTod=function(i){_wxTod(i);wxApply();};
+function wxThunder(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;wxAud=wxAud||new A();const L=wxAud.sampleRate*2.6,b=wxAud.createBuffer(1,L,wxAud.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.2);const n=wxAud.createBufferSource();n.buffer=b;const f=wxAud.createBiquadFilter();f.type='lowpass';f.frequency.value=220;const g=wxAud.createGain();g.gain.value=.9;n.connect(f);f.connect(g);g.connect(wxAud.destination);n.start();}catch(e){}}
+function wxStrike(){const a=Math.random()*6.283,r=1500+Math.random()*2200,cx=camera.position.x+Math.cos(a)*r,cz=camera.position.z+Math.sin(a)*r,p=wxBoltGeo.attributes.position.array;
+  for(let i=0;i<15;i++){const t=i/14;p[i*3]=cx+(Math.random()-.5)*160*(1-t*.3);p[i*3+1]=1300*(1-t);p[i*3+2]=cz+(Math.random()-.5)*160*(1-t*.3);}
+  wxBoltGeo.attributes.position.needsUpdate=true;wxBolt.visible=true;setTimeout(()=>{wxBolt.visible=false;},260);setTimeout(wxThunder,r/340*1000);}
+window.wxUpdate=function(){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(wxT||now))/1000));wxT=now;const w=WXD[WX.i];
+  if(w.r){wxRain.visible=true;wxRain.position.copy(camera.position);
+    const rv=DMV(SEA.tw.x,-11,SEA.tw.z).sub(AF.v||DMV(0,0,0)),L=Math.max(1e-3,rv.length()),sc=Math.min(4,Math.max(.5,L*.018))/L;
+    for(let i=0;i<WXN;i++){let x=wxL[i*3]+rv.x*dt,y=wxL[i*3+1]+rv.y*dt,z=wxL[i*3+2]+rv.z*dt;
+      if(x<-40)x+=80;else if(x>40)x-=80;if(y<-25)y+=50;else if(y>25)y-=50;if(z<-40)z+=80;else if(z>40)z-=80;
+      wxL[i*3]=x;wxL[i*3+1]=y;wxL[i*3+2]=z;const o=i*6;wxP[o]=x;wxP[o+1]=y;wxP[o+2]=z;wxP[o+3]=x-rv.x*sc;wxP[o+4]=y-rv.y*sc;wxP[o+5]=z-rv.z*sc;}
+    wxGeo.attributes.position.needsUpdate=true;wxRain.material.opacity=w.r>1?.5:.35;}else wxRain.visible=false;
+  if(WX.i===3&&(S.mode==='air'||S.mode==='deck')){wxNext-=dt;if(wxNext<=0){wxNext=5+Math.random()*13;wxFlash=1;wxBH=hemi.intensity;wxBS=sun.intensity;wxStrike();}}
+  if(wxFlash>0){wxFlash=Math.max(0,wxFlash-dt*3.2);const k=Math.sin(wxFlash*40)>-.2?wxFlash:0;hemi.intensity=wxBH+k*2.4;sun.intensity=wxBS+k*1.2;if(wxFlash===0){hemi.intensity=wxBH;sun.intensity=wxBS;}}};
+$('mWx').onclick=()=>{WX.i=(WX.i+1)%4;setTod(todI);$('mWx').textContent='天候:'+WXD[WX.i].n;};
+
+/* --- 脱出(射出座席→パラシュート) --- */
+window.DMeject=function(){const d=DM;if(S.mode!=='air'||d.pil)return;S.mode='crashed';DMbreakup();
+  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.8}),g=new THREE.Group();
+  g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.36,.55,.22),M(0x4d5538)),{}));
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),M(0xeeeeee,.4));hd.position.y=.42;g.add(hd);
+  const st=new THREE.Mesh(new THREE.BoxGeometry(.5,.7,.12),M(0x22262a));st.position.z=.17;g.add(st);
+  const ch=new THREE.Group();ch.position.y=5.5;ch.visible=false;
+  const cp=new THREE.Mesh(new THREE.SphereGeometry(4.5,20,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xff7a2a,roughness:.7,side:THREE.DoubleSide}));ch.add(cp);
+  const lp=[];for(let i=0;i<8;i++){const a=i*.785;lp.push(Math.cos(a)*4.5,0,Math.sin(a)*4.5,0,-5.2,0);}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(lp),3));ch.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xdddddd})));g.add(ch);
+  g.position.set(S.x,S.y+1.3,S.z);scene.add(g);
+  const v=DMV(0,0,-1).applyQuaternion(plane.quaternion).multiplyScalar((S.speed||0)*.85);v.y+=15;
+  d.pil={g:g,v:v,t:0,chute:ch,open:0,land:0};say('脱出!',2000);};
+window.DMpilot=function(dt){const d=DM,p=d.pil;if(!p)return;const g=p.g;p.t+=dt;
+  if(p.t<1.3){p.v.y-=9.8*dt;p.v.multiplyScalar(1-dt*1.4);g.rotation.x+=dt*3;g.rotation.z+=dt*2;}
+  else{if(!p.open){p.open=1;p.chute.visible=true;g.rotation.set(0,0,0);}
+    p.chute.scale.setScalar(.2+.8*Math.min(1,(p.t-1.3)/.7));p.v.lerp(DMV(SEA.tw.x*.9,-5.2,SEA.tw.z*.9),Math.min(1,dt*1.8));g.rotation.z=Math.sin(p.t*1.3)*.18;}
+  g.position.addScaledVector(p.v,dt);
+  const px=g.position.x,pz=g.position.z,deck=onDeck(px,pz),gy=deck?groundY(pz)+deckDyn(px,pz):0;
+  if(!p.land&&g.position.y<gy+.9&&p.t>.5){g.position.y=gy+.9;p.v.set(0,0,0);p.land=p.t;p.chute.scale.set(1,.15,1);
+    if(!deck)for(let k=0;k<8;k++)DMp(g.position,DMV(DMr(5),2+Math.random()*4,DMr(5)),1.8,1,0xe8f4ff,.8,5,.8);
+    setTimeout(()=>showResult('🪂 脱出成功',['パイロットは無事に脱出しました'+(deck?'(甲板に降下)':'(海上に着水・救助待ち)')]),1800);}
+  if(p.land){g.position.y=gy+.9+Math.sin((p.t-p.land)*1.6)*(deck?0:.12);}
+  S.x=g.position.x;S.y=Math.max(g.position.y,1);S.z=g.position.z;};
+let ejT=0;function ejectReq(){const n=performance.now();if(S.mode!=='air')return;if(n-ejT<1500){ejT=0;DMeject();}else{ejT=n;say('もう一度押すと脱出(Pキー / 脱出ボタン)',1500);}}
+addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)ejectReq();});
+$('bEject').addEventListener('click',ejectReq);
 
 /* ===== 操縦席から見える主翼(機体ごとの形・位置・国籍マーク・動く補助翼) ===== */
 let ck_AIL=[],ck_WG=[];
@@ -2630,7 +2697,7 @@ function ck_dGlass(C){
    for(let a=Math.floor(hdg/5)*5-35;a<=hdg+35;a+=5){const xx=768+(a-hdg)*5,n=((a%360)+360)%360;g.fillRect(xx-1,392,2,n%10?10:18);if(n%10===0)g.fillText(String(n/10|0).padStart(2,'0'),xx,420);}
    g.restore();g.fillStyle='#ffc23a';g.fillRect(765,390,6,10);g.fillStyle=A;g.font='700 20px '+F;g.fillText('VS '+S.vy.toFixed(1)+' m/s    HDG '+String(hdg|0).padStart(3,'0'),768,452);}
   /* 警告灯 */
-  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],['BRAKE',S.brake,'#ffc23a'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
+  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],[DM.fire?'FIRE':'DMG',!!(DM.fire||DM.lk<.98||DM.eng<1||DM.leak||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1),DM.fire?'#ff3a2a':'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
   {const gl=g.createLinearGradient(0,0,1536,512);gl.addColorStop(0,'rgba(255,255,255,.10)');gl.addColorStop(.35,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(255,255,255,.03)');g.fillStyle=gl;g.fillRect(0,0,1536,512);}
   ck_DT.needsUpdate=true;
 }
@@ -2678,14 +2745,14 @@ function ck_dAnalog(C){
   {const x=768,y=420,r=72;bez(x,y,r);g.save();g.translate(x,y);g.rotate(-hdg*Math.PI/180);g.fillStyle=g.strokeStyle=num;g.lineWidth=3;g.font='700 24px '+F;
     for(let a=0;a<360;a+=10){const t=a*Math.PI/180,Lg=a%30?.1:.18;g.beginPath();g.moveTo(Math.sin(t)*r*.95,-Math.cos(t)*r*.95);g.lineTo(Math.sin(t)*r*(.95-Lg),-Math.cos(t)*r*(.95-Lg));g.stroke();if(a%90===0){g.save();g.translate(Math.sin(t)*r*.62,-Math.cos(t)*r*.62);g.rotate(t);g.fillText('NESW'[a/90],0,0);g.restore();}}
     g.restore();g.fillStyle='#ffc23a';g.beginPath();g.moveTo(x,y-r*.97);g.lineTo(x-7,y-r*.76);g.lineTo(x+7,y-r*.76);g.fill();}
-  [['GEAR',S.gear,'#35d46a'],['HOOK',S.hook,'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff3a2a']].forEach((a,i)=>{const y=370+i*46;g.fillStyle=a[1]?a[2]:'#1a1d1f';g.beginPath();g.arc(1390,y,16,0,7);g.fill();g.fillStyle=num;g.font='600 20px '+F;g.textAlign='left';g.fillText(a[0],1418,y);g.textAlign='center';});
+  [['GEAR',S.gear,'#35d46a'],['HOOK',S.hook,'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff3a2a'],['FIRE',!!DM.fire&&((tt*4)|0)%2===0,'#ff3a2a']].forEach((a,i)=>{const y=352+i*38;g.fillStyle=a[1]?a[2]:'#1a1d1f';g.beginPath();g.arc(1390,y,16,0,7);g.fill();g.fillStyle=num;g.font='600 20px '+F;g.textAlign='left';g.fillText(a[0],1418,y);g.textAlign='center';});
   g.fillStyle=num;g.font='600 18px '+F;g.fillText('WIND '+((SEA.tw.length()*KT)|0)+'kt',1440,498);
   ck_DT.needsUpdate=true;
 }
 let ck_hint=0,ck__cf=0,ck_hy=0,ck_hp=0,ck_hg=0;const ck_hq=new THREE.Quaternion(),ck_he=new THREE.Euler(),ck_hv=new THREE.Vector3();
 const ck__r3=renderer.render.bind(renderer);
 renderer.render=function(sc,cm){
-  if(sc===scene&&cm===camera)DMupdate();const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
+  if(sc===scene&&cm===camera){DMupdate();wxUpdate();$('bEject').style.display=S.mode==='air'?'block':'none';}const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
   if(main){ck_CK.visible=on;$('rud').style.display=COARSE&&(S.mode==='air'||(S.mode==='deck'&&!S.held))?'block':'none';$('look').style.display=COARSE&&on?'block':'none';if(on&&COARSE&&!ck_hint){ck_hint=1;say('画面をスワイプして見回し',2600);}}
   if(!on){if(main){hc.style.opacity=1;$('bLaunch').style.bottom='';}return ck__r3(sc,cm);}
   /* 頭の動き: J/Lで左右、N/Mで上下を見る(タッチは画面スワイプ)。Gで頭が沈み、失速近くで振動 */
