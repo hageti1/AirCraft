@@ -259,7 +259,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
     <b>STOVL機(F-35B・ハリアー)</b>:VTOLボタンを押すと低速でも浮ける。スロットル50%でホバリング、下げると降下、上げると上昇。ワイヤーなしの空母でも垂直に着艦できる。<br>
     <b>空母</b>:ワイヤーがない空母(いずも・インヴィンシブル・クイーン・エリザベス)は、STOVL機向け。<br>
     <b>空母の動き</b>:海況と艦速はメニューで選べる。波で甲板が上下・ピッチ・ロールし、艦の航行による合成風(WOD)で着艦速度が下がる。艦尾の後ろは気流が乱れる(バーブル)。LSOが着艦中に声をかける。<br><b>甲板作業</b>:停止中にUキー/「翼を畳む」で主翼を折りたたみ、Iキー/「滑走」で甲板内を自走できる。燃料は着艦して停止すると補給される。エンジンは回転数の立ち上がりに遅れがある。<br>
-    <b>飛行補助(Tキー / 補助ボタン)</b>:ON=スティック中立で飛行経路を保持し、迎角を制限して失速を防ぐ。OFF=素の空力モデルで、速度不足・引き込みすぎで失速し機首が落ちる。Q/E=ラダー(タッチ操作は画面下のラダーバー)。操縦席視点ではJ/L/N/Mキーで見回し(タッチは画面スワイプ)。高度が上がると空気が薄くなり、フリーフライトでは風と乱気流がある。HUDのG・AOA・空母方位を参考に。<br>
+    <b>飛行補助(Tキー / 補助ボタン)</b>:ON=スティック中立で飛行経路を保持し、迎角を制限して失速を防ぐ。OFF=素の空力モデルで、速度不足・引き込みすぎで失速し機首が落ちる。Q/E=ラダー(タッチ操作は画面下のラダーバー)。R=エンジン再始動(速度とスロットル低めが必要)。.(ピリオド)/,(カンマ)=ピッチトリム(補助OFF時)。ジェットは連続アフターバーナーで過熱し、高迎角・高出力でコンプレッサーストールを起こす。操縦席視点ではJ/L/N/Mキーで見回し(タッチは画面スワイプ)。高度が上がると空気が薄くなり、フリーフライトでは風と乱気流がある。HUDのG・AOA・空母方位を参考に。<br>
     <b>時間帯</b>:メニューで昼/夕/夜を切替(夜は星空と甲板灯)。着艦ミッションは燃料35%から。低空では地面効果で浮きやすい。<br>キーボード:矢印/WASD=操縦、Shift/Ctrl=スロットル、G=ギア、H=フック、B=ブレーキ、V=VTOL、Space=射出、C=視点
   </div>
 </div></div>
@@ -276,7 +276,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
 /* 損傷システムの先行定義(起動時の呼び出し対策。実体は後方で上書きされる) */
 window.DM={lk:1,te:1,gl:1,dr:0,gdr:0,leak:0,ctl:1,rb:0,pb:0,yb:0,hole:0,in:[1,1],out:[1,1],hs:[1,1],fin:1,eng:1,fire:0,shake:0,fireT:0,idleT:0,t0:0,ys:1,rec:[],deb:[],wreck:null,bk:null,sp:8,acc:0};
 window.DMsel=window.DMsel||{};
-window.DMeject=window.DMpilot=window.wxUpdate=window.DMreset=window.DMpre=window.DMupdate=window.DMbreakup=window.DMstress=window.DMtip=window.DMhard=window.DMhit=function(){};
+window.rcTick=window.DMeject=window.DMpilot=window.wxUpdate=window.DMreset=window.DMpre=window.DMupdate=window.DMbreakup=window.DMstress=window.DMtip=window.DMhard=window.DMhit=function(){};
 
 (()=>{
 'use strict';
@@ -1560,19 +1560,31 @@ if(Math.abs(S.bank)>8*D2R)DMtip(S.bank>0?1:0);if(sink>5.8)DMhard(sink);
   if(WIRES.length&&!P.stovl&&S.hookAmt<0.8)say('フックが降りていません! ボルター: スロットル最大で上昇',4000);
 }
 /* ========== 飛行物理エンジン(クォータニオン姿勢 + 迎角/揚力/抗力/失速/風) ========== */
+
+/* ===== 機体別の飛行特性(トルク/逆ヨー/ロール/失速時の暴れ/コンプレッサー失速) ===== */
+const FM0={tq:1,adv:1,rr:1,spin:1,cs:1};
+const FMT={f4u:{tq:1.7,spin:1.5,rr:.95},f6f:{tq:1.1,spin:.9},a6m:{tq:.8,spin:.7,rr:.8,adv:.8},n1k2:{tq:1.3,spin:1.2},j2m:{tq:1.2,rr:.9},a5m:{tq:.7,rr:1.1,spin:.6},
+ seafire:{tq:1.5,spin:1.1,rr:1.05},seafury:{tq:1.6,spin:1.1},sbd:{tq:1,rr:.8,spin:.8},tbf:{tq:1,rr:.7,spin:.7},b5n:{rr:.7,spin:.6},d4y:{rr:.85},swordfish:{tq:.6,rr:.6,spin:.5,adv:1.2},
+ f9f:{rr:1,cs:.6},seahawk:{rr:.95,cs:.6},a4:{rr:1.3,cs:.8,spin:.7},f8:{adv:1.3,spin:1.4,cs:1.2},f4:{adv:1.7,spin:1.8,cs:1.4,rr:.95},f4k:{adv:1.7,spin:1.8,cs:1.2},tomcat:{adv:1.2,spin:1.3,cs:1.5,rr:.9},
+ a6:{rr:.8,spin:.8,cs:.8},seavixen:{rr:.8,adv:1.2,cs:.9},harrier:{adv:1.3,spin:1.2,cs:1.1},gr9:{adv:1.1,spin:1,cs:1},hornet:{spin:.7,cs:.7},fa18e:{spin:.6,cs:.6},rafale:{spin:.5,cs:.5,rr:1.1},
+ f35c:{spin:.4,cs:.4},f35bj:{spin:.4,cs:.4},f35bu:{spin:.4,cs:.4},f35bm:{spin:.4,cs:.4},trainer:{spin:.8,rr:.9,cs:.7}};
+const gnr=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v);};
 function afInit(){
   AF.e.set(S.pitch,S.heading,-S.bank,'YXZ');AF.q.setFromEuler(AF.e);
   AF.v.set(0,0,-1).applyQuaternion(AF.q).multiplyScalar(Math.max(S.speed,1));AF.v.y+=S.vy||0;
   if(!(S.y<DECK_Y+10))AF.v.add(AF.wind);
   AF.sp=S.thr;AF.pr=AF.rr=AF.yr=0;AF.gd=0;AF.gam=Math.asin(clamp(AF.v.y/Math.max(AF.v.length(),1),-1,1));
-  AF.tk=S.y<DECK_Y+10;AF.on=true;
+  AF.tk=S.y<DECK_Y+10;AF.on=true;AF.egt=AF.egt||320;AF.stT=0;AF.ovT=0;AF.reln=0;AF.trim=AF.trim||0;AF.tu=AF.tu||new THREE.Vector3();
 }
 function afStep(h,sx,sy,vt,yi){
-  const q=AF.q,v=AF.v,w=AF.wind,prop=!!(P.look&&P.look.prop);
+  const q=AF.q,v=AF.v,w=AF.wind,prop=!!(P.look&&P.look.prop),T=Object.assign({},FM0,FMT[ptype]||{});
   const fw=new THREE.Vector3(0,0,-1).applyQuaternion(q),up=new THREE.Vector3(0,1,0).applyQuaternion(q),rt=new THREE.Vector3(1,0,0).applyQuaternion(q);
   const gm=SEA.wl?[1,2,3.6,5.5][SEA.wl]*(.65+.35*Math.sin(tt*.8+Math.sin(tt*.31)*2)):(WX.i===3?2.4:WX.i===2?1.5:1),gust=(S.mission==='free'||SEA.wl>0||WX.i>=2)?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2).multiplyScalar(gm):new THREE.Vector3();
   if(S.mode==='air'&&S.z>0&&S.z<800&&Math.abs(S.x)<50&&S.y<DECK_Y+50){const bw=(1-S.z/800)*clamp((DECK_Y+50-S.y)/50,0,1);gust.y-=bw*(SEA.v*.16+1)*(.6+.4*Math.sin(tt*2.1));gust.x+=bw*Math.sin(tt*3.7)*1.2;}
-  const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
+  if(!AF.tu)AF.tu=new THREE.Vector3();
+{const sg=(WX.i===3?3.4:WX.i===2?1.9:SEA.wl?[.6,2.4,4.8,7.5][SEA.wl]:S.mission==='free'?.9:.5)*(S.y<DECK_Y+400?1.25:1)*(1+Math.min(AF.v.length(),220)*.0025),tau=1.6,kk=Math.exp(-h/tau),sn=sg*Math.sqrt(1-kk*kk);
+AF.tu.set(AF.tu.x*kk+sn*gnr(),AF.tu.y*kk+sn*.55*gnr(),AF.tu.z*kk+sn*gnr());gust.add(AF.tu);}
+const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
   const rho=Math.exp(-Math.max(S.y,0)/9000);
   const WS=prop&&!AF.out?AF.sp*clamp(1-V/(P.stall*3),0,1):0;/* プロペラ後流(スリップストリーム) */
   const Vs=P.stall*(1+LD().mass*.35)*(1+(AF.fuel-.5)*.1),CLm=1.5,as=(prop?17:P.stovl?16:15)*D2R,CLa=CLm/as;
@@ -1585,10 +1597,16 @@ function afStep(h,sx,sy,vt,yi){
   AF.sp+=(S.thr-AF.sp)*(1-Math.exp(-h/(S.thr>AF.sp?(prop?.7:1.3):.5)));
   AF.fuel=Math.max(0,AF.fuel-h*(DM.leak+.00018+.00055*AF.sp*AF.sp*(!prop&&AF.sp>.9?1.8:1)));
   if(AF.fuel<=0&&!AF.out){AF.out=true;say('エンジン停止! 燃料切れ',4000);}
-  const thE=AF.out?0:AF.sp;
+  /* エンジン状態: EGT・過熱・コンプレッサー失速・再始動 */
+if(!prop){AF.abT=AF.sp>.92&&!AF.out?(AF.abT||0)+h:Math.max(0,(AF.abT||0)-h*1.5);const tg=AF.out?(V>P.stall*1.1?260:200):330+470*AF.sp+(AF.sp>.9?(AF.sp-.9)*1200:0)+clamp((AF.abT-60)*5,0,170)-Math.min(V,250)*.35;AF.egt+=(tg-AF.egt)*(1-Math.exp(-h/(AF.out?14:6)));
+  if(AF.egt>930&&!AF.out){AF.ovT+=h;if(AF.ovT>2&&!AF.ovW){AF.ovW=1;say('エンジン過熱! スロットルを戻せ',3000);}if(AF.ovT>9){DM.eng=Math.max(0,DM.eng-h*.02);if(typeof DMcalc==='function')DMcalc();}}else{AF.ovT=Math.max(0,AF.ovT-h*2);if(AF.ovT<.1)AF.ovW=0;}
+  if(!AF.out&&AF.sp>.6&&aal>as*.92){if(Math.random()<h*clamp((aal/as-.92)*7,0,1)*clamp((AF.sp-.6)*2.5,0,1)*.2*T.cs&&AF.stT<=0){AF.stT=2.8;say('コンプレッサーストール!',2200);if(Math.random()<.28*T.cs){AF.out=true;say('エンジン停止! スロットルを絞って R で再始動',4000);}}}
+  if(AF.stT>0)AF.stT-=h;
+  if(AF.out&&AF.fuel>0&&DM.eng>0&&keys.KeyR){if(V>P.stall*1.05&&AF.sp>.08&&AF.sp<.85){AF.reln+=h;if(AF.reln>3.5){AF.out=false;AF.reln=0;AF.stT=0;say('再始動成功',2500);}}else if(AF.reln===0&&!AF.rW){AF.rW=1;say('再始動には速度と低スロットルが必要です',2500);}}else{AF.reln=Math.max(0,AF.reln-h);if(!keys.KeyR)AF.rW=0;}}
+const thE=AF.out?0:AF.sp;
   let aT=thE*TH()*(!prop&&thE>.9?1+(thE-.9)*3.5:1)*(prop?(rho>.62?1:Math.pow(rho/.62,1.15)):Math.pow(rho,.7));/* 過給機: 臨界高度まで出力維持 */
   if(prop){aT*=clamp(1.42-V/(P.stall*4.6),.32,1.42)*(1+Math.max(0,thE-.92)*.9);}/* 定速プロペラ効率 + 水メタノール増強 */
-  if(vt)aT*=.3;aT*=DM.te;
+  if(vt)aT*=.3;aT*=DM.te*(AF.stT>0?.25:1);
   AF.g+=((aL+aT*Math.sin(al))/G-AF.g)*clamp(h*8,0,1);
   if(Math.abs(AF.g)>(prop?8:11)*DM.gl)AF.og+=h;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
   /* 抗力: 有害+誘導+ギア/フック+エアブレーキ+失速 */
@@ -1608,11 +1626,11 @@ function afStep(h,sx,sy,vt,yi){
   const Vc=Math.max(V,25);AF.ail+=(sx-AF.ail)*(1-Math.exp(-h*10));AF.ele+=(sy-AF.ele)*(1-Math.exp(-h*9));AF.rud+=(yi-AF.rud)*(1-Math.exp(-h*8));AF.slip=be;
   const lowV=1-clamp(V/(P.stall*2.5),0,1),pwr=prop?thE:0;
   let prT,rrT,yrT=-be*4*Math.min(auth,1)-yi*.5*auth-(vt?sx*.6*fh:0)+(prop?.03*thE*lowV:0)
-    +AF.ail*(prop?.16:.08)*auth*(AF.assist?.35:1)/* 逆ヨー */
-    +pwr*(.07*lowV+.05*clamp(al/as,-1,1)*lowV)/* プロペラトルク・Pファクター */
+    +AF.ail*(prop?.16:.08)*T.adv*auth*(AF.assist?.35:1)/* 逆ヨー */
+    +pwr*T.tq*(.07*lowV+.05*clamp(al/as,-1,1)*lowV)/* プロペラトルク・Pファクター */
     +AF.pr*pwr*.16;/* ジャイロ効果 */
   if(AF.assist){
-    const bm=(vt?10:P.bank)*D2R,Rm=2.6*auth;
+    const bm=(vt?10:P.bank)*D2R,Rm=2.6*auth*T.rr;
     rrT=clamp((sx*bm-bank)*3.2,-Rm,Rm);
     let tg=(sy>=0?sy*P.pup:sy*26)*D2R;
     if(AF.tk&&S.y<DECK_Y+35&&sy>=0)tg=Math.max(tg,7*D2R);
@@ -1622,9 +1640,9 @@ function afStep(h,sx,sy,vt,yi){
     prT=AF.gd+(acmd-al)*5+G*Math.tan(bank)*Math.sin(bank)/Vc*(vt?0:1);
     yrT+=-G*Math.sin(bank)/Vc*(vt?0:1);
   }else{
-    rrT=sx*3*auth;
-    prT=sy*(sy>=0?1.1:.8)*auth-(al-.075)*1.4*Math.min(auth,1);
-    if(aal>as){const wd=Math.abs(be)>.02?Math.sign(be):(Math.sin(tt*.7)>=0?1:-1);prT-=Math.sign(al)*(aal-as)*4;rrT+=wd*(aal-as)*9+Math.sin(tt*3.1)*.5;yrT+=wd*(aal-as)*5*(prop?1.3:1);}/* 失速: 翼端失速→ウィングドロップ・スピン傾向 */
+    rrT=sx*3*auth*T.rr;
+    prT=sy*(sy>=0?1.1:.8)*auth-(al-.075)*1.4*Math.min(auth,1)+AF.trim;
+    if(aal>as){const wd=Math.abs(be)>.02?Math.sign(be):(Math.sin(tt*.7)>=0?1:-1);prT-=Math.sign(al)*(aal-as)*4;rrT+=wd*(aal-as)*9*T.spin+Math.sin(tt*3.1)*.5*T.spin;yrT+=wd*(aal-as)*5*(prop?1.3:1)*T.spin;}/* 失速: 翼端失速→ウィングドロップ・スピン傾向 */
   }
   rrT+=-be*1.3*Math.min(auth,1)*(AF.assist?.5:1)-pwr*.1*lowV*(AF.assist?.4:1);/* 上反角効果・トルクロール */
   rrT+=DM.rb*(1+V*.01);prT+=DM.pb;yrT+=DM.yb;if(prop&&mach>.6)prT-=(mach-.6)*4*(AF.assist?.4:1);/* 圧縮性による頭下げ(マッハタック) */
@@ -1637,6 +1655,7 @@ function afStep(h,sx,sy,vt,yi){
 }
 function afRun(dt,sx,sy,vt){
   if(!AF.on)afInit();
+if(keys.Period||keys.Comma){AF.trim=clamp(AF.trim+((keys.Period?1:0)-(keys.Comma?1:0))*dt*.06,-.25,.25);}
   const yi=clamp((keys.KeyE?1:0)-(keys.KeyQ?1:0)+(touch.rud||0),-1,1),n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;
   for(let i=0;i<n;i++)afStep(h,sx,sy,vt,yi);
   const e=AF.e.setFromQuaternion(AF.q,'YXZ');
@@ -1673,11 +1692,14 @@ function deck(dt,sx,sy,clr){
   S.bank+=(0-S.bank)*(1-Math.exp(-dt*6));
   AF.sp=S.thr;if(S.speed<1&&AF.fuel<1){AF.fuel=Math.min(1,AF.fuel+dt*.05);if(AF.fuel>.05)AF.out=false;}
   if(S.held){
-    if(S.taxi){S.speed+=(S.thr*8-S.speed)*(1-Math.exp(-dt*1.2));if(S.brake)S.speed*=Math.exp(-dt*3);S.heading-=sx*.6*clamp(S.speed/3,0,1)*dt;}
+    if(S.taxi){S.speed+=(S.thr*8-S.speed)*(1-Math.exp(-dt*1.2));if(S.brake)S.speed*=Math.exp(-dt*3);S.heading-=(sx*.6+clamp((keys.KeyE?1:0)-(keys.KeyQ?1:0)+(touch.rud||0),-1,1)*.9)*clamp(S.speed/3,0,1)*dt;}
     else S.speed=0;
   }
   else if(!S.arr){
-    if(!S.cat)S.heading-=sx*0.35*clamp(S.speed/25,0,1)*dt;
+    if(!S.cat){const yg=clamp((keys.KeyE?1:0)-(keys.KeyQ?1:0)+(touch.rud||0),-1,1),Tg=Object.assign({},FM0,FMT[ptype]||{}),pr=!!(P.look&&P.look.prop),ch=Math.cos(S.heading),sh=Math.sin(S.heading),cw=(SEA.tw.x*ch-(SEA.tw.z+SEA.v)*sh),sp=S.speed;
+S.heading-=(sx*0.35*clamp(sp/25,0,1)+yg*(.55*clamp(1-sp/45,.12,1)+.35*clamp(sp/60,0,1)))*dt;
+S.heading+=cw*.0032*clamp(sp/18,0,1)*(sp>60?.5:1)*dt;
+if(pr)S.heading+=Tg.tq*S.thr*.085*clamp(1-sp/P.rot,0,1)*clamp(sp/6,0,1)*dt;}else S.heading-=sx*.05*dt;
     let a=S.thr*TH()-KK()*S.speed*S.speed-1.0-(S.brake?18:0);
     if(S.cat){a+=38;if(S.speed>=P.cat||S.z<-(DECK_HL-35)){S.cat=false;S.rotMsg=true;say('スティックを引いて離陸!',3000);}}
     S.speed=Math.max(0,S.speed+a*dt);
@@ -2405,6 +2427,7 @@ function DMwing(i){const c=DMc(),d=DM;if(!c||!d.in[i])return;DMbk();const g=c.wg
 function DMtail(k,i){const c=DMc(),d=DM;if(!c)return;DMbk();
   if(k==='fin'){if(!d.fin)return;d.fin=0;d.ys=Math.random()<.5?-1:1;(c.fin||[]).forEach(f=>{DMburst(DMw(f),6,0xff9a2a,2);DMdet(f,8,false);});}
   else{if(!d.hs[i])return;d.hs[i]=0;const h=c.hs&&c.hs[i];if(h){DMburst(DMw(h),6,0xff9a2a,2);DMdet(h,8,false);}const e=c.elev&&c.elev[i];if(e&&e.parent&&e.parent!==scene)DMdet(e.parent,8,false);}}
+window.DMcalc=DMcalc;
 window.DMstress=function(){const d=DM;DMbk();const A=[0,1].map(i=>d.in[i]*(.55+.45*d.out[i]));const i=A[0]===A[1]?(Math.random()<.5?0:1):(A[0]<A[1]?0:1),sd=i?'右':'左';
   if(d.in[i]&&d.out[i]){DMouter(i);say('過大なG! '+sd+'主翼の外翼が破断',3800);}
   else if(d.in[i]){DMwing(i);say('主翼が根元から脱落! '+sd+'翼',3800);}
@@ -2526,6 +2549,104 @@ window.DMpilot=function(dt){const d=DM,p=d.pil;if(!p)return;const g=p.g;p.t+=dt;
 let ejT=0;function ejectReq(){const n=performance.now();if(S.mode!=='air')return;if(n-ejT<1500){ejT=0;DMeject();}else{ejT=n;say('もう一度押すと脱出(Pキー / 脱出ボタン)',1500);}}
 addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)ejectReq();});
 $('bEject').addEventListener('click',ejectReq);
+
+
+/* ===== 空母との無線交信(テキスト・定型文) ===== */
+(()=>{
+const css=document.createElement('style');css.textContent=`#rc{position:fixed;right:calc(14px + env(safe-area-inset-right));top:60px;width:min(330px,46vw);z-index:4;pointer-events:none;display:none;font-size:12px;line-height:1.35;color:#fff}
+#rcBtn{pointer-events:auto;float:right;background:rgba(10,30,50,.72);color:#bfe3ff;border:1px solid rgba(160,210,255,.5);border-radius:8px;padding:6px 12px;font:700 13px sans-serif}
+#rcBtn.al{border-color:#ff6a5a;color:#ffd0c8}
+#rcLog{clear:both;padding-top:6px}
+#rcLog .m{background:rgba(0,0,0,.5);border-radius:6px;padding:3px 8px;margin:3px 0;text-shadow:0 1px 2px #000;transition:opacity 1.2s}
+#rcLog .w{font-weight:800;margin-right:6px}
+#rcMenu{pointer-events:auto;clear:both;display:none;max-height:calc(100vh - 150px);overflow:auto;background:rgba(6,18,30,.9);border:1px solid rgba(160,210,255,.4);border-radius:10px;padding:4px;margin-top:6px}
+#rcMenu button{display:block;width:100%;text-align:left;background:transparent;color:#e8f3ff;border:0;border-bottom:1px solid rgba(255,255,255,.1);padding:8px;font:600 13px sans-serif}
+#rcMenu button.em{color:#ffb4a8}#rcMenu button:last-child{border-bottom:0}#rcMenu button:active{background:rgba(120,180,255,.25)}
+#rcMenu .h{color:#8fb4d8;font:700 11px sans-serif;padding:4px 8px}`;document.head.appendChild(css);
+const el=document.createElement('div');el.id='rc';el.innerHTML='<button id="rcBtn">📻 無線 (Y)</button><div id="rcMenu"></div><div id="rcLog"></div>';document.body.appendChild(el);
+const lg=el.querySelector('#rcLog'),mn=el.querySelector('#rcMenu'),bt=el.querySelector('#rcBtn');
+const RC={cs:'',pt:null,p:{},amb:30,t:0,open:false,fl:{}};
+const pk=a=>a[Math.floor(Math.random()*a.length)],rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const CSN={us:['バイパー','ゴースト','ストライク','ブレード','レイブン','ハンター','コブラ','ウォーロック'],jp:['ツバメ','ハヤブサ','ワシ','カモメ','アカツキ'],uk:['ブルドッグ','フォックス','ライオン','ホーク'],fr:['ファルコン','ピカール','ミストラル']};
+const COL={'自機':'#7fe3ff','タワー':'#ffe38a','CATCC':'#ffe38a','マーシャル':'#ffc48a','LSO':'#8dffb4','デッキ':'#e6e6e6','ヘリ':'#ff9a9a','別機':'#9aa7b3'};
+const SEAN=['凪','穏やか','やや波あり','波高し','荒れ','大荒れ'];
+const T=(s,c)=>s.replace(/\{(\w+)\}/g,(m,k)=>c[k]!=null?c[k]:m);
+function ctx(){const dx=-S.x,dz=-S.z,d=Math.hypot(S.x,S.z),b=((Math.atan2(dx,-dz)*180/Math.PI)+360)%360,wx=SEA.tw.x,wz=SEA.tw.z+SEA.v,wf=((Math.atan2(-wx,wz)*180/Math.PI)+360)%360,jp=(P.c==='jp');
+  const f3=v=>String(Math.round(v)%360).padStart(3,'0'),hd=(((-S.heading*180/Math.PI)%360)+360)%360,lo=(typeof LOADS!=='undefined'&&LOADS[loads[cellSel]])||{};
+  return{cs:RC.cs,wd:f3(wf),ws:Math.round(Math.hypot(wx,wz)*1.944),sea:SEAN[Math.min(5,SEA.state|0)]||'穏やか',wx:(WX.i===1?'霧':WX.i===2?'雨':WX.i===3?'嵐':'晴れ'),vis:['良好','約1km','約5km','約2km'][WX.i],
+   brg:f3(b),rad:f3(b+180),nm:(d/1852).toFixed(1),alt:jp?Math.round(S.y)+'メートル':Math.round(S.y*3.281/100)*100+'フィート',hdg:f3(hd),spd:Math.round(S.speed*1.944),fuel:Math.round(AF.fuel*100),ld:lo.n||'標準',
+   n:rn(1,4),ang:rn(2,12)*1,al2:rn(3,9)*1000,hdgo:f3(rn(0,35)*10),sec:rn(2,5)};}
+const emg=()=>!!(DM.fire||AF.fuel<.15||DM.eng<.9||DM.leak||DM.lk<.92||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1||DM.in[0]<1||DM.in[1]<1||AF.out);
+function phase(){if(S.mode==='deck'){if(S.held)return S.taxi?'taxi':'hold';return 'roll';}
+  if(S.mode!=='air')return null;const d=Math.hypot(S.x,S.z);
+  if(S.z>0&&S.z<4500&&Math.abs(S.x)<900&&S.y<600)return 'final';
+  if(S.launched&&d<7000&&S.z<0&&S.y<900&&!S.touched)return 'depart';
+  return d<16000?'inbound':'far';}
+/* ---- 定型文(パイロット発話 / 返答) ---- */
+const O=[
+{id:'ready',ph:['hold'],l:'発進準備完了',p:['{cs}、発進準備よし。','{cs}、レディ・フォー・ローンチ。'],r:()=>[['タワー',pk(['{cs}、タワー。発進を許可する。風{wd}度から{ws}ノット。','{cs}、了解。カタパルト使用を許可。風{wd}、{ws}ノット、海況{sea}。','{cs}、クリアード・フォー・ローンチ。幸運を。','{cs}、発進を許可。針路{hdgo}でデパーチャが待っている。'])],Math.random()<.35?['デッキ','射出員、準備完了。いつでも行け。']:null]},
+{id:'chk',ph:['hold'],l:'機体チェック完了',p:['{cs}、フライトコントロール・チェック完了。','{cs}、エンジン、油圧、すべて正常。'],r:()=>[['デッキ',pk(['{cs}、確認した。舵面の動作は良好。','{cs}、了解。ブレーキ解除、ストップ表示なし。','{cs}、チェック・コンプリート。発進を待て。'])]]},
+{id:'taxiReq',ph:['hold'],l:'タキシー許可を要請',p:['{cs}、タキシーを要請する。'],r:()=>[['デッキ',pk(['{cs}、了解。誘導員の指示に従って移動せよ。','{cs}、タキシー許可。甲板前方が空いている。','{cs}、待機。前の機体が通過中だ。'])]]},
+{id:'deckStat',ph:['hold','taxi'],l:'甲板の状況を問い合わせ',p:['{cs}、甲板の状況は?'],r:()=>[['デッキ',pk(['{cs}、甲板クリア。進路上に障害物なし。','{cs}、甲板で作業中。ゆっくり動け。','{cs}、前方カタパルトは使用可。ジェットブラストに注意。'])]]},
+{id:'fuelOrd',ph:['hold'],l:'燃料と兵装を確認',p:['{cs}、燃料と兵装を確認したい。'],r:()=>[['デッキ',pk(['{cs}、燃料{fuel}%、兵装は{ld}。','{cs}、搭載確認。{ld}、燃料{fuel}%。','{cs}、満タン近い。{ld}を搭載済みだ。'])]]},
+{id:'taxiTo',ph:['taxi'],l:'カタパルトへの誘導を要請',p:['{cs}、カタパルトまでの誘導を頼む。'],r:()=>[['デッキ',pk(['{cs}、{n}番カタパルトへ。まっすぐ前進。','{cs}、右へ少し寄れ。そのままゆっくり。','{cs}、左舷側を通れ。{n}番に入れ。'])]]},
+{id:'taxiAt',ph:['taxi'],l:'カタパルトに到着',p:['{cs}、カタパルト位置についた。'],r:()=>[['デッキ',pk(['{cs}、確認。ホールドバック接続。スロットルを上げろ。','{cs}、位置良し。ブレーキを踏んで待て。'])],['タワー','{cs}、発進を許可。風{wd}度{ws}ノット。']]},
+{id:'launchOK',ph:['roll'],l:'射出準備完了',p:['{cs}、準備完了。いつでも。','{cs}、スロットル全開、ライト・アウト。'],r:()=>[['デッキ',pk(['{cs}、了解。{sec}秒後に射出する。','{cs}、テンション、問題なし。射出に備えよ。'])]]},
+{id:'abort',ph:['roll'],l:'発進中止(アボート)',p:['{cs}、アボート、アボート!'],r:()=>[['デッキ','{cs}、了解、中止。スロットルを戻せ。'],['タワー',pk(['{cs}、状況を報告せよ。','{cs}、何があった? 異常はないか。'])]]},
+{id:'airb',ph:['depart'],l:'エアボーン',p:['{cs}、エアボーン。','{cs}、離艦した。上昇中。'],r:()=>[['タワー',pk(['{cs}、エアボーン確認。デパーチャへ切り替えよ。','{cs}、良い発進だった。デパーチャに移れ。'])],['CATCC','{cs}、CATCCだ。レーダーコンタクト。針路{hdgo}、高度{al2}で上昇せよ。']]},
+{id:'vec',ph:['depart','far'],l:'ベクター(針路)を要請',p:['{cs}、ベクターを要請する。'],r:()=>[['CATCC',pk(['{cs}、針路{hdgo}度、高度{al2}。','{cs}、レーダーコンタクト。針路{hdgo}で飛行を続けろ。','{cs}、現在の針路を維持。次の指示を待て。'])]]},
+{id:'pos',ph:['depart','far','inbound'],l:'現在位置を報告',p:['{cs}、現在位置、空母から{nm}マイル、{alt}。','{cs}、位置報告。針路{hdg}、{alt}。'],r:()=>[['CATCC',pk(['{cs}、確認した。レーダー上、ラジアル{rad}、距離{nm}マイル。','{cs}、位置了解。艦の方位{brg}、{nm}マイル。','{cs}、そちらを捕捉している。'])]]},
+{id:'rtb',ph:['far','depart'],l:'帰投を要請',p:['{cs}、帰投を要請する。','{cs}、RTB、艦の方位をくれ。'],r:()=>[['CATCC',pk(['{cs}、帰投を許可。艦の方位{brg}、{nm}マイル。','{cs}、了解。マーシャルに向かえ。方位{brg}、距離{nm}マイル。'])],['CATCC','{cs}、回収風は{wd}度から{ws}ノット、海況{sea}。']]},
+{id:'wx',ph:['hold','taxi','depart','far','inbound'],l:'気象を問い合わせ',p:['{cs}、現在の気象を知らせてくれ。'],r:()=>[['CATCC',pk(['{cs}、{wx}。風{wd}度{ws}ノット、視程{vis}、海況{sea}。','{cs}、気象だ。{wx}、視程{vis}。風は{wd}度から{ws}ノット。','{cs}、現在{wx}。海は{sea}、風{wd}/{ws}。'])]]},
+{id:'fuel',ph:['depart','far','inbound','final'],l:'燃料状況を報告',p:['{cs}、燃料残量{fuel}%。','{cs}、フューエルステート、{fuel}%。'],r:()=>[['CATCC',pk(['{cs}、了解。余裕はある。','{cs}、了解。残量に注意しつつ帰投せよ。','{cs}、確認した。着艦優先を検討する。'])]]},
+{id:'bogey',ph:['far'],l:'前方に未確認機を報告',p:['{cs}、前方にコンタクト。識別を頼む。'],r:()=>[['CATCC',pk(['{cs}、友軍機だ。心配ない。','{cs}、確認中…味方の哨戒機だ。','{cs}、識別不能。距離を保ち、艦に近づけるな。'])]]},
+{id:'ibd',ph:['inbound'],l:'インバウンド(帰投中)',p:['{cs}、インバウンド、{nm}マイル。','{cs}、帰投中。{nm}マイルから進入する。'],r:()=>[['マーシャル',pk(['{cs}、マーシャルだ。距離{nm}、ホールドは艦の{rad}ラジアル、アンジェル{ang}。','{cs}、了解。マーシャル、{ang}にてホールド。','{cs}、レーダーコンタクト。進入を許可する。']),],['マーシャル','{cs}、回収風{wd}度{ws}ノット、海況{sea}。']]},
+{id:'pat',ph:['inbound'],l:'着艦パターンへの進入許可',p:['{cs}、着艦進入の許可を要請する。'],r:()=>[['マーシャル',pk(['{cs}、許可。艦の後方からファイナルへ。','{cs}、了解。デッキは回収態勢。パターンへ入れ。','{cs}、待機。前の機体が着艦中だ。'])]]},
+{id:'hold',ph:['inbound'],l:'ホールド位置を再確認',p:['{cs}、ホールドの位置を再確認してくれ。'],r:()=>[['マーシャル','{cs}、艦の{rad}ラジアル、{nm}マイル、アンジェル{ang}。']]},
+{id:'brk',ph:['inbound'],l:'ブレイク(旋回進入)を要請',p:['{cs}、ブレイクの許可を。'],r:()=>[['タワー',pk(['{cs}、ブレイク許可。','{cs}、了解。デッキは空いている。進入せよ。'])]]},
+{id:'ball',ph:['final'],l:'ボール、見えた(ボールコール)',p:['{cs}、ボール、燃料{fuel}。','{cs}、ホーネット・ボール、燃料{fuel}。'],r:()=>[['LSO',pk(['ロジャー、ボール。風{ws}ノット。','ロジャー、ボール。そのまま。','ボール了解。風は{wd}度から{ws}ノット。'])]]},
+{id:'clara',ph:['final'],l:'ボール見えず(クララ)',p:['{cs}、クララ。','{cs}、ボールが見えない。'],r:()=>[['LSO',pk(['{cs}、了解。センターラインを保て。','{cs}、クララ了解。高度を保って進入を続けろ。','{cs}、続けろ。声で誘導する。'])]]},
+{id:'land',ph:['final'],l:'着艦許可を要請',p:['{cs}、着艦許可を要請する。'],r:()=>[['LSO',pk(['{cs}、着艦を許可する。','{cs}、デッキはクリア。そのまま。','{cs}、クリアード・トゥ・ランド。'])]]},
+{id:'wave',ph:['final'],l:'ウェーブオフを要請',p:['{cs}、ウェーブオフ、ウェーブオフ。','{cs}、やり直したい。'],r:()=>[['LSO',pk(['{cs}、ウェーブオフ了解。パワーを上げて上昇。','{cs}、了解。ベクターを出す。もう一度パターンへ。'])],['マーシャル','{cs}、再進入を受け付ける。']]},
+{id:'mayday',ph:null,em:1,l:'メーデー(緊急事態宣言)',p:['メーデー、メーデー、メーデー、{cs}、緊急事態!','{cs}、メーデー。機体に異常発生。'],r:()=>[['CATCC','{cs}、メーデー了解。全艦に緊急態勢を発令。艦の方位{brg}、{nm}マイル。'],['ヘリ',pk(['救難ヘリ、出動準備。','プラネットガード、位置につく。'])],['タワー',pk(['{cs}、優先着艦を手配する。状況を報告せよ。','{cs}、デッキを空ける。直接進入を許可する。'])]]},
+{id:'dmg',ph:null,em:1,l:'損傷を報告',p:['{cs}、機体に損傷。操縦に影響あり。','{cs}、被害を確認中。機体が安定しない。'],r:()=>[['CATCC',pk(['{cs}、了解。高度を保ち、直線で艦へ向かえ。','{cs}、損傷を確認した。無理な操作は避けろ。','{cs}、状況を把握。救難体制をとる。'])]]},
+{id:'fuelE',ph:null,em:1,l:'燃料不足(ミニマム)を通報',p:['{cs}、ミニマム・フューエル、{fuel}%。','{cs}、燃料が少ない。優先着艦を。'],r:()=>[['CATCC','{cs}、了解。ミニマム・フューエル。優先して回収する。'],['マーシャル','{cs}、直接ファイナルへ。距離{nm}マイル。']]},
+{id:'fireE',ph:null,em:1,l:'エンジン火災を通報',p:['{cs}、エンジン火災!'],r:()=>[['CATCC','{cs}、了解。消火手順を行え。必要なら脱出を。'],['デッキ','消火班、待機。']]},
+{id:'ejE',ph:null,em:1,l:'脱出する(通告)',p:['{cs}、脱出する、脱出する!'],r:()=>[['ヘリ','{cs}、了解。脱出地点へ向かう。'],['CATCC','全艦、パイロット脱出。救助を最優先とする。']]},
+{id:'chkR',ph:null,cm:1,l:'無線チェック',p:['{cs}、無線チェック。','{cs}、感度は?'],r:()=>[['CATCC',pk(['{cs}、感度良好。','{cs}、5バイ5(明瞭)。','{cs}、了解、よく聞こえる。'])]]},
+{id:'rog',ph:null,cm:1,l:'了解(ラジャー)',p:['{cs}、ラジャー。','{cs}、了解した。','{cs}、コピー。'],r:()=>[]},
+{id:'again',ph:null,cm:1,l:'再送を要請',p:['{cs}、セイ・アゲイン。','{cs}、もう一度頼む。'],r:()=>[['CATCC',pk(['{cs}、繰り返す。風{wd}度{ws}ノット、艦の方位{brg}、{nm}マイル。','{cs}、了解。最新情報を再送する。風{wd}/{ws}、{wx}。'])]]},
+{id:'stby',ph:null,cm:1,l:'待機(スタンバイ)',p:['{cs}、スタンバイ。'],r:()=>[['CATCC',pk(['{cs}、了解、待つ。','{cs}、スタンバイ了解。'])]]},
+{id:'thx',ph:null,cm:1,l:'感謝を伝える',p:['{cs}、ありがとう、助かった。','{cs}、サンキュー。'],r:()=>[[pk(['CATCC','タワー','デッキ']),pk(['どういたしまして。','了解。気をつけて。','ナイスフライト。'])]]}];
+/* ---- UI ---- */
+function add(w,t){const d=document.createElement('div');d.className='m';const sp=document.createElement('span');sp.className='w';sp.style.color=COL[w]||'#fff';sp.textContent=w;d.appendChild(sp);d.appendChild(document.createTextNode(t));lg.appendChild(d);
+  while(lg.children.length>7)lg.removeChild(lg.firstChild);setTimeout(()=>{if(!RC.open)d.style.opacity='.25';},14000);setTimeout(()=>{if(d.parentNode&&!RC.open)d.parentNode.removeChild(d);},26000);}
+function send(o){const c=ctx();add('自機',T(pk(o.p),c));let t=900+Math.random()*700;(o.r?o.r():[]).forEach(r=>{if(!r)return;const w=r[0],tx=T(r[1],c);setTimeout(()=>add(w,tx),t);t+=1100+Math.random()*900;});setOpen(false);}
+function opts(){const ph=phase(),a=O.filter(o=>o.ph&&ph&&o.ph.includes(ph)),e=emg()?O.filter(o=>o.em&&(o.id!=='fireE'||DM.fire)):[],cm=O.filter(o=>o.cm);return{ph:ph,list:[].concat(a,e,cm.slice(0,a.length>5?2:4))};}
+function render(){const {list}=opts();mn.innerHTML='<div class="h">送信する定型文(数字キーでも選択)</div>';list.slice(0,9).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'  '+o.l;if(o.em)b.className='em';b.onclick=()=>send(o);mn.appendChild(b);});}
+function setOpen(v){RC.open=v;mn.style.display=v?'block':'none';if(v){render();lg.querySelectorAll('.m').forEach(m=>{m.style.opacity=1;});}}
+bt.onclick=()=>setOpen(!RC.open);
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;if(e.code==='KeyY'&&el.style.display!=='none')setOpen(!RC.open);else if(RC.open){if(/^Digit[1-9]$/.test(e.code)){const l=opts().list;const o=l[+e.code.slice(5)-1];if(o)send(o);}else if(e.code==='Escape')setOpen(false);}});
+/* ---- 自動交信(状況に応じて空母側から) ---- */
+const AMB=()=>pk([['デッキ','甲板クルーへ。カタパルトの点検を完了した。'],['CATCC','全機へ、風向{wd}度、{ws}ノット。'],['別機','…ストライク3-2、マーシャルから進入を開始。'],['別機','…ブレード1-5、ボルター。パターンに戻る。'],['LSO','前の機体、グッドパス。'],['ヘリ','プラネットガード、右舷側で待機中。'],['タワー','全艦へ、回収作業は予定通り。'],['別機','…ホーク4-3、デパーチャ、針路{hdgo}。'],['デッキ','兵装担当は退避。ジェットブラストに注意。'],['マーシャル','…ゴースト2-1、アンジェル{ang}でホールド。'],['CATCC','現在、海況{sea}。視程{vis}。'],['別機','…ハンター1-1、燃料{fuel}%。優先着艦を要請。']]);
+function ev(w,t){const c=ctx();add(w,T(t,c));}
+window.rcTick=function(){const n=performance.now();if(n-RC.t<250)return;RC.t=n;const live=S.mode==='deck'||S.mode==='air';el.style.display=live?'block':'none';if(!live){if(RC.open)setOpen(false);}
+  if(RC.pt!==ptype){RC.pt=ptype;const c=P.c||'us',a=CSN[c]||CSN.us;RC.cs=pk(a)+' '+rn(1,4)+'-'+rn(1,6);}
+  const p=RC.p;
+  if(S.mode!==p.mode){if(live&&(p.mode==null||p.mode==='menu'||p.mode==='done'||p.mode==='crashed')){RC.fl={};RC.amb=22+Math.random()*20;lg.innerHTML='';setTimeout(()=>ev(pk(['CATCC','タワー']),pk(['{cs}、こちら管制。無線感度良好。','{cs}、CATCC。回線良好、指示を待て。','{cs}、タワー。感度良好。風{wd}度{ws}ノット。'])),700);}p.mode=S.mode;}
+  if(S.cat&&!p.cat)ev('デッキ',pk(['テンション、射出員クリア。…撃て!','カタパルト、接続良好。射出まで3、2、1。','ブラストデフレクター上昇済み。射出!']));p.cat=S.cat;
+  if(S.takeoffDone&&!p.toff)ev('タワー',pk(['{cs}、エアボーン確認。デパーチャへ切り替えよ。','{cs}、発進成功。ギアを上げ、上昇を続けろ。','{cs}、ナイス・ローンチ。デパーチャに移れ。']));p.toff=S.takeoffDone;
+  if(S.touched&&!p.td){const sk=S.tdSink||0;ev('LSO',sk<3.2?pk(['グッドパス。','ファイン、そのまま。','ナイス・タッチダウン。']):sk<5?pk(['接地、少し強い。','ハードな接地だ。']):'ハード・ランディング! 機体を確認しろ。');}p.td=S.touched;
+  if(S.arr&&!p.arr){const w=(S.wire|0)+1;ev('LSO',pk(['{n}番ワイヤー捕捉。','ワイヤー{n}、キャッチ。','アレスト、{n}番。']).replace('{n}',w));setTimeout(()=>ev('デッキ','フックを上げろ。誘導員に従え。'),2200);}p.arr=S.arr;
+  if(S.bolter&&!p.bolt)ev('LSO',pk(['ボルター、ボルター! パワー全開。','ボルター! 上昇してパターンに戻れ。']));p.bolt=S.bolter;
+  if(S.mode==='done'&&!p.done)setTimeout(()=>ev('デッキ',pk(['機体停止。お疲れさま、ナイスランディング。','甲板クルー、機体を確保。降機してよし。'])),1500);p.done=S.mode==='done';
+  if(DM.fire&&!p.fire)ev('タワー',pk(['{cs}、機体から煙と炎を視認! 消火手順を。','{cs}、エンジンから火が出ている!']));p.fire=DM.fire;
+  if(AF.fuel<.15&&!p.lf&&live)ev('CATCC','{cs}、燃料残量に注意。帰投を推奨する。');p.lf=AF.fuel<.15;
+  if(DM.pil&&!p.ej)ev('ヘリ','脱出を確認! 救助ヘリ、現場に向かう。');p.ej=!!DM.pil;
+  if(S.mode==='crashed'&&!p.cr&&!DM.pil)setTimeout(()=>ev('ヘリ',pk(['墜落を確認、捜索救助に向かう。','救難ヘリ、墜落地点へ出動!'])),1800);p.cr=S.mode==='crashed';
+  if(live){const em=emg();bt.classList.toggle('al',em);RC.amb-=.25;if(RC.amb<=0&&!RC.open){RC.amb=rn(38,80);const a=AMB();ev(a[0],a[1]);}}};
+window.__rc={RC,send,opts,ctx,O,phase,emg,setOpen};
+})();
 
 /* ===== 操縦席から見える主翼(機体ごとの形・位置・国籍マーク・動く補助翼) ===== */
 let ck_AIL=[],ck_WG=[];
@@ -2697,7 +2818,7 @@ function ck_dGlass(C){
    for(let a=Math.floor(hdg/5)*5-35;a<=hdg+35;a+=5){const xx=768+(a-hdg)*5,n=((a%360)+360)%360;g.fillRect(xx-1,392,2,n%10?10:18);if(n%10===0)g.fillText(String(n/10|0).padStart(2,'0'),xx,420);}
    g.restore();g.fillStyle='#ffc23a';g.fillRect(765,390,6,10);g.fillStyle=A;g.font='700 20px '+F;g.fillText('VS '+S.vy.toFixed(1)+' m/s    HDG '+String(hdg|0).padStart(3,'0'),768,452);}
   /* 警告灯 */
-  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],[DM.fire?'FIRE':'DMG',!!(DM.fire||DM.lk<.98||DM.eng<1||DM.leak||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1),DM.fire?'#ff3a2a':'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
+  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],[DM.fire?'FIRE':'DMG',!!(DM.fire||AF.egt>930||AF.stT>0||DM.lk<.98||DM.eng<1||DM.leak||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1),DM.fire?'#ff3a2a':'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
   {const gl=g.createLinearGradient(0,0,1536,512);gl.addColorStop(0,'rgba(255,255,255,.10)');gl.addColorStop(.35,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(255,255,255,.03)');g.fillStyle=gl;g.fillRect(0,0,1536,512);}
   ck_DT.needsUpdate=true;
 }
@@ -2739,7 +2860,7 @@ function ck_dAnalog(C){
     thr:(x,y,r)=>dial(x,y,r,L('thr','THR %'),100,S.thr*100,['0','50','100']),
     man:(x,y,r)=>dial(x,y,r,L('man','MAN.P'),60,15+S.thr*35,['10','20','30','40','50','60']),
     oil:(x,y,r)=>dial(x,y,r,L('oil','OIL'),150,60+S.thr*40+AF.g*2,['0','50','100','150'],3.5,-1.75),
-    tmp:(x,y,r)=>dial(x,y,r,'EGT',800,300+S.thr*450,['0','2','4','6','8'])};
+    tmp:(x,y,r)=>dial(x,y,r,'EGT',1000,AF.egt||300,['0','2','4','6','8','10'])};
   const X=[180,474,768,1062,1356],X2=[330,600,936,1206],m=(C.m||'rpm,spd,adi,alt,vsi').split(','),s2=(C.s2||'fuel,man,oil,thr').split(',');
   m.forEach((k,i)=>(G[k]||G.spd)(X[i],190,118));s2.forEach((k,i)=>(G[k]||G.fuel)(X2[i],420,62));
   {const x=768,y=420,r=72;bez(x,y,r);g.save();g.translate(x,y);g.rotate(-hdg*Math.PI/180);g.fillStyle=g.strokeStyle=num;g.lineWidth=3;g.font='700 24px '+F;
@@ -2752,7 +2873,7 @@ function ck_dAnalog(C){
 let ck_hint=0,ck__cf=0,ck_hy=0,ck_hp=0,ck_hg=0;const ck_hq=new THREE.Quaternion(),ck_he=new THREE.Euler(),ck_hv=new THREE.Vector3();
 const ck__r3=renderer.render.bind(renderer);
 renderer.render=function(sc,cm){
-  if(sc===scene&&cm===camera){DMupdate();wxUpdate();$('bEject').style.display=S.mode==='air'?'block':'none';}const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
+  if(sc===scene&&cm===camera){DMupdate();wxUpdate();rcTick();$('bEject').style.display=S.mode==='air'?'block':'none';}const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
   if(main){ck_CK.visible=on;$('rud').style.display=COARSE&&(S.mode==='air'||(S.mode==='deck'&&!S.held))?'block':'none';$('look').style.display=COARSE&&on?'block':'none';if(on&&COARSE&&!ck_hint){ck_hint=1;say('画面をスワイプして見回し',2600);}}
   if(!on){if(main){hc.style.opacity=1;$('bLaunch').style.bottom='';}return ck__r3(sc,cm);}
   /* 頭の動き: J/Lで左右、N/Mで上下を見る(タッチは画面スワイプ)。Gで頭が沈み、失速近くで振動 */
