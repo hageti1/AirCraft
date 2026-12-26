@@ -259,7 +259,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;back
     <b>STOVL機(F-35B・ハリアー)</b>:VTOLボタンを押すと低速でも浮ける。スロットル50%でホバリング、下げると降下、上げると上昇。ワイヤーなしの空母でも垂直に着艦できる。<br>
     <b>空母</b>:ワイヤーがない空母(いずも・インヴィンシブル・クイーン・エリザベス)は、STOVL機向け。<br>
     <b>空母の動き</b>:海況と艦速はメニューで選べる。波で甲板が上下・ピッチ・ロールし、艦の航行による合成風(WOD)で着艦速度が下がる。艦尾の後ろは気流が乱れる(バーブル)。LSOが着艦中に声をかける。<br><b>甲板作業</b>:停止中にUキー/「翼を畳む」で主翼を折りたたみ、Iキー/「滑走」で甲板内を自走できる。燃料は着艦して停止すると補給される。エンジンは回転数の立ち上がりに遅れがある。<br>
-    <b>飛行補助(Tキー / 補助ボタン)</b>:ON=スティック中立で飛行経路を保持し、迎角を制限して失速を防ぐ。OFF=素の空力モデルで、速度不足・引き込みすぎで失速し機首が落ちる。Q/E=ラダー(タッチ操作は画面下のラダーバー)。R=エンジン再始動(速度とスロットル低めが必要)。.(ピリオド)/,(カンマ)=ピッチトリム(補助OFF時)。ジェットは連続アフターバーナーで過熱し、高迎角・高出力でコンプレッサーストールを起こす。操縦席視点ではJ/L/N/Mキーで見回し(タッチは画面スワイプ)。高度が上がると空気が薄くなり、フリーフライトでは風と乱気流がある。HUDのG・AOA・空母方位を参考に。<br>
+    <b>飛行補助(Tキー / 補助ボタン)</b>:ON=スティック中立で飛行経路を保持し、迎角を制限して失速を防ぐ。OFF=素の空力モデルで、速度不足・引き込みすぎで失速し機首が落ちる。Q/E=ラダー(タッチ操作は画面下のラダーバー)。O=フラップ切替(AUTO/UP/離陸/着陸。速度超過で破損)。Y=無線(空母と交信)。R=エンジン再始動(速度とスロットル低めが必要)。.(ピリオド)/,(カンマ)=ピッチトリム(補助OFF時)。ジェットは連続アフターバーナーで過熱し、高迎角・高出力でコンプレッサーストールを起こす。操縦席視点ではJ/L/N/Mキーで見回し(タッチは画面スワイプ)。高度が上がると空気が薄くなり、フリーフライトでは風と乱気流がある。HUDのG・AOA・空母方位を参考に。<br>
     <b>時間帯</b>:メニューで昼/夕/夜を切替(夜は星空と甲板灯)。着艦ミッションは燃料35%から。低空では地面効果で浮きやすい。<br>キーボード:矢印/WASD=操縦、Shift/Ctrl=スロットル、G=ギア、H=フック、B=ブレーキ、V=VTOL、Space=射出、C=視点
   </div>
 </div></div>
@@ -1569,15 +1569,25 @@ const FMT={f4u:{tq:1.7,spin:1.5,rr:.95},f6f:{tq:1.1,spin:.9},a6m:{tq:.8,spin:.7,
  a6:{rr:.8,spin:.8,cs:.8},seavixen:{rr:.8,adv:1.2,cs:.9},harrier:{adv:1.3,spin:1.2,cs:1.1},gr9:{adv:1.1,spin:1,cs:1},hornet:{spin:.7,cs:.7},fa18e:{spin:.6,cs:.6},rafale:{spin:.5,cs:.5,rr:1.1},
  f35c:{spin:.4,cs:.4},f35bj:{spin:.4,cs:.4},f35bu:{spin:.4,cs:.4},f35bm:{spin:.4,cs:.4},trainer:{spin:.8,rr:.9,cs:.7}};
 const gnr=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v);};
+
+/* ===== 機体ごとの限界(Vne=超過禁止速度 / 構造限界G)。速度はゲーム内の実測最高速を基準 ===== */
+const VLV={f6f:80,f4u:88,a6m:75,n1k2:84,j2m:92,a5m:71,seafire:82,seafury:87,sbd:76,tbf:85,b5n:73,d4y:88,swordfish:56,
+ f9f:120,seahawk:122,a4:132,f8:149,f4:166,f4k:166,tomcat:171,a6:140,seavixen:148,harrier:132,gr9:134,hornet:144,fa18e:158,rafale:155,f35c:160,f35bj:149,f35bu:148,f35bm:148,trainer:116};
+const VFC={f6f:1.4,f4u:1.45,a6m:1.28,a5m:1.26,swordfish:1.45,sbd:1.6,tbf:1.3,b5n:1.3,d4y:1.45,seafire:1.35,seafury:1.4,n1k2:1.4,j2m:1.4,
+ f4:1.45,f4k:1.45,tomcat:1.45,f8:1.4,a4:1.4,hornet:1.4,fa18e:1.4,rafale:1.4,f35c:1.35,f35bj:1.35,f35bu:1.35,f35bm:1.35,a6:1.25,seavixen:1.25,harrier:1.25,gr9:1.3,f9f:1.3,seahawk:1.3,trainer:1.25};
+const GUL={f6f:9.5,f4u:9.5,a6m:8.2,n1k2:9.5,j2m:9.5,a5m:7.5,seafire:9,seafury:9.5,sbd:8,tbf:7.5,b5n:7,d4y:8.5,swordfish:6.2,
+ f9f:10.5,seahawk:10.5,a4:11.5,f8:11,f4:11.3,f4k:11.3,tomcat:11.5,a6:10,seavixen:10,harrier:11,gr9:11,hornet:12,fa18e:12,rafale:12.5,f35c:12,f35bj:11.5,f35bu:11.5,f35bm:11.5,trainer:11};
+const VNE={};for(const k in VLV)VNE[k]={v:VLV[k]*(VFC[k]||1.3),gu:GUL[k]||10};
 function afInit(){
   AF.e.set(S.pitch,S.heading,-S.bank,'YXZ');AF.q.setFromEuler(AF.e);
   AF.v.set(0,0,-1).applyQuaternion(AF.q).multiplyScalar(Math.max(S.speed,1));AF.v.y+=S.vy||0;
   if(!(S.y<DECK_Y+10))AF.v.add(AF.wind);
   AF.sp=S.thr;AF.pr=AF.rr=AF.yr=0;AF.gd=0;AF.gam=Math.asin(clamp(AF.v.y/Math.max(AF.v.length(),1),-1,1));
-  AF.tk=S.y<DECK_Y+10;AF.on=true;AF.egt=AF.egt||320;AF.stT=0;AF.ovT=0;AF.reln=0;AF.trim=AF.trim||0;AF.tu=AF.tu||new THREE.Vector3();
+  AF.tk=S.y<DECK_Y+10;AF.on=true;AF.egt=AF.egt||320;AF.flp=0;AF.slat=0;AF.flapOut=false;AF.fm=AF.fm|0;AF.fOv=0;AF.fW=0;AF.gW=0;AF.ov=0;AF.stT=0;AF.ovT=0;AF.reln=0;AF.trim=AF.trim||0;AF.tu=AF.tu||new THREE.Vector3();
 }
 function afStep(h,sx,sy,vt,yi){
   const q=AF.q,v=AF.v,w=AF.wind,prop=!!(P.look&&P.look.prop),T=Object.assign({},FM0,FMT[ptype]||{});
+  const L2=VNE[ptype]||{v:300,gu:10},ldm=LD().mass||0;AF.cg=26+(1-AF.fuel)*6+ldm*10+(prop?1.5:0);const cgm=(AF.cg-26.5)/6.5;T.spin*=1+.5*Math.max(cgm,0);
   const fw=new THREE.Vector3(0,0,-1).applyQuaternion(q),up=new THREE.Vector3(0,1,0).applyQuaternion(q),rt=new THREE.Vector3(1,0,0).applyQuaternion(q);
   const gm=SEA.wl?[1,2,3.6,5.5][SEA.wl]*(.65+.35*Math.sin(tt*.8+Math.sin(tt*.31)*2)):(WX.i===3?2.4:WX.i===2?1.5:1),gust=(S.mission==='free'||SEA.wl>0||WX.i>=2)?new THREE.Vector3(Math.sin(tt*1.7)*1.2+Math.sin(tt*4.3)*.6,Math.sin(tt*2.3)*.8,Math.cos(tt*1.3)*1.2).multiplyScalar(gm):new THREE.Vector3();
   if(S.mode==='air'&&S.z>0&&S.z<800&&Math.abs(S.x)<50&&S.y<DECK_Y+50){const bw=(1-S.z/800)*clamp((DECK_Y+50-S.y)/50,0,1);gust.y-=bw*(SEA.v*.16+1)*(.6+.4*Math.sin(tt*2.1));gust.x+=bw*Math.sin(tt*3.7)*1.2;}
@@ -1587,11 +1597,20 @@ AF.tu.set(AF.tu.x*kk+sn*gnr(),AF.tu.y*kk+sn*.55*gnr(),AF.tu.z*kk+sn*gnr());gust.
 const va=v.clone().sub(w).sub(gust),V=Math.max(va.length(),.5),vh=va.clone().divideScalar(V);
   const rho=Math.exp(-Math.max(S.y,0)/9000);
   const WS=prop&&!AF.out?AF.sp*clamp(1-V/(P.stall*3),0,1):0;/* プロペラ後流(スリップストリーム) */
-  const Vs=P.stall*(1+LD().mass*.35)*(1+(AF.fuel-.5)*.1),CLm=1.5,as=(prop?17:P.stovl?16:15)*D2R,CLa=CLm/as;
+  AF.flp=AF.flp||0;AF.slat=AF.slat||0;
+{const fm=AF.fm|0,vfe=P.appr*(AF.flp>.6?1.9:2.4);let tg=fm===0?clamp((P.appr*1.5-V)/(P.appr*.5),0,1)*(S.gearAmt>.5?.6:.27):[0,0,.5,1][fm];if(AF.flapOut)tg=0;
+  if(AF.flp>.05&&V>vfe){AF.fOv=(AF.fOv||0)+h;if(AF.fOv>.8&&!AF.fW){AF.fW=1;say('フラップ速度超過!',2200);}if(AF.fOv>2.5&&!AF.flapOut){AF.flapOut=true;AF.fm=1;say('フラップが破損!(以後使用不可)',3500);}}else AF.fOv=Math.max(0,(AF.fOv||0)-h);
+  if(V<vfe*.9)AF.fW=0;AF.flp+=clamp(tg-AF.flp,-h*.25,h*.25);
+  const sl=(!prop&&(Math.abs(AF.aoa||0)>.55*(AF.as||.26)||AF.flp>.3))?1:0;AF.slat+=clamp(sl-AF.slat,-h*.5,h*.5);}
+const Vs=P.stall*(1+LD().mass*.35)*(1+(AF.fuel-.5)*.1)*(1-.18*AF.flp)*(1-.05*AF.slat),CLm=1.5,as=((prop?17:P.stovl?16:15)+2.5*AF.flp+3.5*AF.slat)*D2R,CLa=CLm/as;
   const al=Math.atan2(-va.dot(up),va.dot(fw)),be=Math.asin(clamp(va.dot(rt)/V,-1,1)),aal=Math.abs(al);
   const CL=aal<=as?CLa*al:Math.sign(al)*CLm*Math.max(.35,1-(aal-as)*2.2);
   const kL=G/(Vs*Vs*CLm),dyn=kL*V*V*rho*(1+WS*.28),ge=1+.12*Math.exp(-Math.max(S.y-(onDeck(S.x,S.z)?DECK_Y:0)-2,0)/7),aL=dyn*CL*ge*DM.lk;
   AF.aoa=al;AF.as=as;AF.stall=aal>as*1.03;const mach=V/Math.max(295,340-.0045*Math.max(S.y,0));AF.mach=mach;AF.buf=clamp((aal-as*.72)/(as*.35),0,1)*clamp(V/20,0,1)+clamp((mach-(prop?.58:.92))*5,0,1)*.6;
+{const vr=Math.max(V/L2.v,mach/(L2.v/330));AF.ov=vr;
+  if(vr>.92&&!AF.ovW2&&S.mode==='air'){AF.ovW2=1;say('速度超過に注意(Vne接近)',2200);}if(vr<.88)AF.ovW2=0;
+  if(vr>.97){const f=clamp((vr-.97)/.1,0,1.5);AF.buf=Math.max(AF.buf,Math.min(1,.4+f*.5));if(S.mode==='air'&&Math.random()<h*f*f*.5&&typeof DMflutter==='function')DMflutter(f);}}
+
   const ld=up.clone().addScaledVector(vh,-up.dot(vh));if(ld.lengthSq()>1e-6)ld.normalize();else ld.set(0,1,0);
   /* 推力(AB・高度・プロペラ速度低下) */
   AF.sp+=(S.thr-AF.sp)*(1-Math.exp(-h/(S.thr>AF.sp?(prop?.7:1.3):.5)));
@@ -1608,9 +1627,9 @@ const thE=AF.out?0:AF.sp;
   if(prop){aT*=clamp(1.42-V/(P.stall*4.6),.32,1.42)*(1+Math.max(0,thE-.92)*.9);}/* 定速プロペラ効率 + 水メタノール増強 */
   if(vt)aT*=.3;aT*=DM.te*(AF.stT>0?.25:1);
   AF.g+=((aL+aT*Math.sin(al))/G-AF.g)*clamp(h*8,0,1);
-  if(Math.abs(AF.g)>(prop?8:11)*DM.gl)AF.og+=h;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
+  if(Math.abs(AF.g)>L2.gu*DM.gl)AF.og+=h;if(Math.abs(AF.g)>L2.gu*.8*DM.gl){if(!AF.gW){AF.gW=1;say('G荷重 構造限界に接近!',1500);}}else if(Math.abs(AF.g)<L2.gu*.65)AF.gW=0;else AF.og=Math.max(0,AF.og-h);if(AF.og>.7)AF.fail=true;
   /* 抗力: 有害+誘導+ギア/フック+エアブレーキ+失速 */
-  let aD=KK()*V*V*rho*(1+DM.dr)+.1*dyn*CL*CL+(S.gearAmt*P.gd+S.hookAmt*.8)*clamp(V*V/(P.appr*P.appr),0,1.8)+(S.brake?4+V*V*.0009:0)+(vt?5:0);
+  let aD=KK()*V*V*rho*(1+DM.dr+.9*AF.flp+.12*AF.slat)+.1*dyn*CL*CL+(S.gearAmt*P.gd+S.hookAmt*.8)*clamp(V*V/(P.appr*P.appr),0,1.8)+(S.brake?4+V*V*.0009:0)+(vt?5:0);
   if(aal>as)aD+=KK()*V*V*rho*4*Math.min(1,(aal-as)*5);
   if(prop&&thE<.15)aD+=V*V*rho*.0012*(1-thE/.15);/* 風車抵抗 */
   {const mc=prop?.62:.85;if(mach>mc)aD+=KK()*V*V*rho*(prop?30:6)*(mach-mc)*(mach-mc);}
@@ -1641,7 +1660,7 @@ const thE=AF.out?0:AF.sp;
     yrT+=-G*Math.sin(bank)/Vc*(vt?0:1);
   }else{
     rrT=sx*3*auth*T.rr;
-    prT=sy*(sy>=0?1.1:.8)*auth-(al-.075)*1.4*Math.min(auth,1)+AF.trim;
+    prT=sy*(sy>=0?1.1:.8)*auth*(cgm>0?1+.25*cgm:1+.2*cgm)-(al-.075)*1.4*Math.min(auth,1)*(1-.5*cgm)+AF.trim-.05*AF.flp;
     if(aal>as){const wd=Math.abs(be)>.02?Math.sign(be):(Math.sin(tt*.7)>=0?1:-1);prT-=Math.sign(al)*(aal-as)*4;rrT+=wd*(aal-as)*9*T.spin+Math.sin(tt*3.1)*.5*T.spin;yrT+=wd*(aal-as)*5*(prop?1.3:1)*T.spin;}/* 失速: 翼端失速→ウィングドロップ・スピン傾向 */
   }
   rrT+=-be*1.3*Math.min(auth,1)*(AF.assist?.5:1)-pwr*.1*lowV*(AF.assist?.4:1);/* 上反角効果・トルクロール */
@@ -1771,7 +1790,7 @@ function applyPlane(){
     const k=.2,d=jet._d||(jet._d={a:0,e:0,f:0,r:0,b:0,fo:0}),live=S.mode==='air'||S.mode==='deck';
     const yaw=clamp((keys.KeyE?1:0)-(keys.KeyQ?1:0)+(touch.rud||0),-1,1)+(S.cx||0)*.25;
     d.a+=((live?(S.cx||0):0)-d.a)*k;d.e+=((live?(S.cy||0):0)-d.e)*k;d.r+=((live?yaw:0)-d.r)*k;
-    d.f+=((S.gearAmt>.5&&!(P.stovl&&S.vtol)?.65:(S.mode==='air'&&S.speed<P.appr*1.1?.2:0))-d.f)*.08;
+    d.f+=((live?(AF.flp||0)*.9:0)-d.f)*.08;
     d.b+=((S.brake&&S.mode==='air'?1:0)-d.b)*.15;
     if(c.ail[0])c.ail[0].rotation.x=-d.a*.4;if(c.ail[1])c.ail[1].rotation.x=d.a*.4;
     c.flap.forEach(p=>p.rotation.x=d.f);c.elev.forEach(p=>p.rotation.x=-d.e*.35);c.rud.forEach(p=>p.rotation.x=d.r*.4);
@@ -2427,6 +2446,12 @@ function DMwing(i){const c=DMc(),d=DM;if(!c||!d.in[i])return;DMbk();const g=c.wg
 function DMtail(k,i){const c=DMc(),d=DM;if(!c)return;DMbk();
   if(k==='fin'){if(!d.fin)return;d.fin=0;d.ys=Math.random()<.5?-1:1;(c.fin||[]).forEach(f=>{DMburst(DMw(f),6,0xff9a2a,2);DMdet(f,8,false);});}
   else{if(!d.hs[i])return;d.hs[i]=0;const h=c.hs&&c.hs[i];if(h){DMburst(DMw(h),6,0xff9a2a,2);DMdet(h,8,false);}const e=c.elev&&c.elev[i];if(e&&e.parent&&e.parent!==scene)DMdet(e.parent,8,false);}}
+window.DMflutter=function(f){const d=DM,i=Math.random()<.5?0:1,r=Math.random();
+  if(f>1.15&&d.in[i]){DMwing(i);say('フラッター! '+(i?'右':'左')+'主翼が脱落',3500);}
+  else if(r<.45&&d.out[i]&&d.in[i]){DMouter(i);say('フラッター! '+(i?'右':'左')+'外翼が破断',3500);}
+  else if(r<.8&&d.hs[i]){DMtail('hs',i);say('フラッター! 水平尾翼が脱落',3500);}
+  else if(d.fin){DMtail('fin');say('フラッター! 垂直尾翼が脱落',3500);}
+  DMcalc();if(!d.in[0]&&!d.in[1])crash('速度超過で機体が空中分解しました');};
 window.DMcalc=DMcalc;
 window.DMstress=function(){const d=DM;DMbk();const A=[0,1].map(i=>d.in[i]*(.55+.45*d.out[i]));const i=A[0]===A[1]?(Math.random()<.5?0:1):(A[0]<A[1]?0:1),sd=i?'右':'左';
   if(d.in[i]&&d.out[i]){DMouter(i);say('過大なG! '+sd+'主翼の外翼が破断',3800);}
@@ -2645,8 +2670,18 @@ window.rcTick=function(){const n=performance.now();if(n-RC.t<250)return;RC.t=n;c
   if(DM.pil&&!p.ej)ev('ヘリ','脱出を確認! 救助ヘリ、現場に向かう。');p.ej=!!DM.pil;
   if(S.mode==='crashed'&&!p.cr&&!DM.pil)setTimeout(()=>ev('ヘリ',pk(['墜落を確認、捜索救助に向かう。','救難ヘリ、墜落地点へ出動!'])),1800);p.cr=S.mode==='crashed';
   if(live){const em=emg();bt.classList.toggle('al',em);RC.amb-=.25;if(RC.amb<=0&&!RC.open){RC.amb=rn(38,80);const a=AMB();ev(a[0],a[1]);}}};
-window.__rc={RC,send,opts,ctx,O,phase,emg,setOpen};
+window.__rc={RC,send,opts,ctx,O,phase,emg,setOpen,S,AF,DM,tick:()=>{RC.t=0;rcTick();}};
 })();
+
+
+/* --- フラップ操作: AUTO → UP → 離陸 → 着陸 (Oキー / 画面ボタン) --- */
+{const fb=document.createElement('button');fb.id='bFlap';fb.textContent='フラップ: AUTO';
+ fb.style.cssText='position:absolute;left:calc(10px + env(safe-area-inset-left));top:110px;width:112px;height:36px;border-radius:10px;border:2px solid #7fc4ff;background:rgba(10,40,80,.55);color:#fff;font:700 13px sans-serif;display:none;pointer-events:auto;z-index:3';
+ document.getElementById('hud').appendChild(fb);
+ const NM=['AUTO','UP(収納)','離陸','着陸'];
+ const cyc=()=>{if(S.mode!=='air'&&S.mode!=='deck')return;if(AF.flapOut){say('フラップは破損しています',1800);return;}AF.fm=((AF.fm|0)+1)%4;fb.textContent='フラップ: '+NM[AF.fm];say('フラップ: '+NM[AF.fm],1400);};
+ fb.addEventListener('click',cyc);addEventListener('keydown',e=>{if(e.code==='KeyO'&&!e.repeat)cyc();});
+ window.__flapUI=()=>{fb.style.display=(S.mode==='air'||S.mode==='deck')?'block':'none';if(AF.flapOut)fb.textContent='フラップ破損';else if(fb.textContent.indexOf(NM[AF.fm|0])<0)fb.textContent='フラップ: '+NM[AF.fm|0];};}
 
 /* ===== 操縦席から見える主翼(機体ごとの形・位置・国籍マーク・動く補助翼) ===== */
 let ck_AIL=[],ck_WG=[];
@@ -2804,7 +2839,7 @@ function ck_dGlass(C){
   {const X=1016,Y=40,W=480,H=380;g.fillStyle='#021209';g.fillRect(X,Y,W,H);g.font='700 20px '+F;g.fillStyle=A;g.fillText('SYSTEMS',X+W/2,Y+22);
    const bar=(i,l,v,c)=>{const y=Y+62+i*52;g.textAlign='left';g.fillStyle=A;g.fillText(l,X+20,y);g.strokeStyle='#4f8a5f';g.lineWidth=2;g.strokeRect(X+120,y-14,300,28);g.fillStyle=c||A;g.fillRect(X+122,y-12,296*clamp(v,0,1),24);g.textAlign='center';};
    bar(0,'THR',S.thr);bar(1,'N1',AF.out?0:.2+S.thr*.8);bar(2,'FUEL',AF.fuel,AF.fuel<.15?'#ff5a4a':A);bar(3,'AOA',AF.aoa/D2R/30,AF.aoa>AF.as*.85?'#ff5a4a':A);bar(4,'G',(AF.g+3)/12,Math.abs(AF.g)>6?'#ff5a4a':A);
-   g.fillStyle=A;g.fillText('MACH '+AF.mach.toFixed(2)+'   '+(AF.assist?'ASSIST':'MANUAL'),X+W/2,Y+H-48);g.fillText('SEA '+SEA.state+'  WIND '+((SEA.tw.length()*KT)|0)+'kt',X+W/2,Y+H-20);}
+   g.fillStyle=A;g.fillText('MACH '+AF.mach.toFixed(2)+'   '+(AF.assist?'ASSIST':'MANUAL'),X+W/2,Y+H-48);g.fillText('SEA '+SEA.state+'  WIND '+((SEA.tw.length()*KT)|0)+'kt',X+W/2,Y+H-76);g.fillText('FLAP '+['AUTO','UP','TO','LAND'][AF.fm|0]+'  CG '+(AF.cg||26).toFixed(1)+'%'+((AF.ov||0)>.97?'  OVSPD':''),X+W/2,Y+H-20);}
   /* 中央: ADI + 速度/高度テープ + 方位ストリップ */
   {const x=768,y=228,r=150;g.fillStyle='#000';g.beginPath();g.arc(x,y,r+6,0,7);g.fill();g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.translate(x,y);g.rotate(-S.bank);const py=clamp(S.pitch/D2R,-70,70)*r/28;
    g.fillStyle='#2f6fb0';g.fillRect(-r*2,-r*3+py,r*4,r*3);g.fillStyle='#74552f';g.fillRect(-r*2,py,r*4,r*3);g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=4;g.font='700 18px '+F;g.beginPath();g.moveTo(-r*2,py);g.lineTo(r*2,py);
@@ -2818,7 +2853,7 @@ function ck_dGlass(C){
    for(let a=Math.floor(hdg/5)*5-35;a<=hdg+35;a+=5){const xx=768+(a-hdg)*5,n=((a%360)+360)%360;g.fillRect(xx-1,392,2,n%10?10:18);if(n%10===0)g.fillText(String(n/10|0).padStart(2,'0'),xx,420);}
    g.restore();g.fillStyle='#ffc23a';g.fillRect(765,390,6,10);g.fillStyle=A;g.font='700 20px '+F;g.fillText('VS '+S.vy.toFixed(1)+' m/s    HDG '+String(hdg|0).padStart(3,'0'),768,452);}
   /* 警告灯 */
-  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],[DM.fire?'FIRE':'DMG',!!(DM.fire||AF.egt>930||AF.stT>0||DM.lk<.98||DM.eng<1||DM.leak||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1),DM.fire?'#ff3a2a':'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
+  [['GEAR',S.gear,'#6dff9a'],['HOOK',S.hook,'#ffc23a'],['FUEL '+((AF.fuel*100)|0)+'%',AF.fuel<.15,'#ff5a4a'],['G '+AF.g.toFixed(1),Math.abs(AF.g)>6,'#ff5a4a'],[DM.fire?'FIRE':'DMG',!!(DM.fire||(AF.ov||0)>.97||AF.egt>930||AF.stT>0||DM.lk<.98||DM.eng<1||DM.leak||DM.fin<1||DM.hs[0]<1||DM.hs[1]<1),DM.fire?'#ff3a2a':'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff4a3a']].forEach((a,i)=>{const x=40+i*245;g.fillStyle=a[1]?a[2]:'#1b2226';g.fillRect(x,476,225,32);g.fillStyle=a[1]?'#000':'#5f6f75';g.font='700 22px '+F;g.fillText(a[0],x+112,492);});
   {const gl=g.createLinearGradient(0,0,1536,512);gl.addColorStop(0,'rgba(255,255,255,.10)');gl.addColorStop(.35,'rgba(255,255,255,0)');gl.addColorStop(1,'rgba(255,255,255,.03)');g.fillStyle=gl;g.fillRect(0,0,1536,512);}
   ck_DT.needsUpdate=true;
 }
@@ -2841,7 +2876,8 @@ function ck_dAnalog(C){
   const G={
     rpm:(x,y,r)=>dial(x,y,r,L('rpm','RPM x100'),3000,500+S.thr*2300,['0','5','10','15','20','25','30']),
     n1:(x,y,r)=>dial(x,y,r,'N1 %',100,AF.out?0:20+S.thr*80,['0','20','40','60','80','100']),
-    spd:(x,y,r)=>ww?dial(x,y,r,L('spd',u==='uk'?'MPH':'MPH'),u==='jp'?700:500,spdv,u==='jp'?['0','1','2','3','4','5','6','7']:['0','100','200','300','400','500']):dial(x,y,r,'KT x100',700,spd,['0','1','2','3','4','5','6','7']),
+    spd:(x,y,r)=>{if(ww)dial(x,y,r,L('spd','MPH'),u==='jp'?700:500,spdv,u==='jp'?['0','1','2','3','4','5','6','7']:['0','100','200','300','400','500']);else dial(x,y,r,'KT x100',700,spd,['0','1','2','3','4','5','6','7']);
+      const Lm=VNE[ptype];if(Lm){const mx=ww?(u==='jp'?700:500):700,vv=ww?(u==='jp'?Lm.v*3.6:Lm.v*2.237):Lm.v*1.944,a=-2.356+clamp(vv/mx,0,1)*4.712;g.strokeStyle='#ff3030';g.lineWidth=7;g.beginPath();g.moveTo(x+Math.sin(a)*r*.74,y-Math.cos(a)*r*.74);g.lineTo(x+Math.sin(a)*r*.98,y-Math.cos(a)*r*.98);g.stroke();}},
     adi:(x,y,r)=>adi(x,y,r,L('adi',ww?'HORIZON':'ATT')),
     turn:(x,y,r)=>{bez(x,y,r);g.strokeStyle=num;g.lineWidth=3;g.beginPath();g.moveTo(x-r*.8,y);g.lineTo(x-r*.55,y);g.moveTo(x+r*.8,y);g.lineTo(x+r*.55,y);g.stroke();
       g.save();g.translate(x,y);g.rotate(clamp(-S.bank*.6,-.9,.9));g.strokeStyle=nc;g.lineWidth=7;g.beginPath();g.moveTo(-r*.55,0);g.lineTo(r*.55,0);g.moveTo(0,0);g.lineTo(0,-r*.25);g.stroke();g.restore();
@@ -2866,14 +2902,14 @@ function ck_dAnalog(C){
   {const x=768,y=420,r=72;bez(x,y,r);g.save();g.translate(x,y);g.rotate(-hdg*Math.PI/180);g.fillStyle=g.strokeStyle=num;g.lineWidth=3;g.font='700 24px '+F;
     for(let a=0;a<360;a+=10){const t=a*Math.PI/180,Lg=a%30?.1:.18;g.beginPath();g.moveTo(Math.sin(t)*r*.95,-Math.cos(t)*r*.95);g.lineTo(Math.sin(t)*r*(.95-Lg),-Math.cos(t)*r*(.95-Lg));g.stroke();if(a%90===0){g.save();g.translate(Math.sin(t)*r*.62,-Math.cos(t)*r*.62);g.rotate(t);g.fillText('NESW'[a/90],0,0);g.restore();}}
     g.restore();g.fillStyle='#ffc23a';g.beginPath();g.moveTo(x,y-r*.97);g.lineTo(x-7,y-r*.76);g.lineTo(x+7,y-r*.76);g.fill();}
-  [['GEAR',S.gear,'#35d46a'],['HOOK',S.hook,'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff3a2a'],['FIRE',!!DM.fire&&((tt*4)|0)%2===0,'#ff3a2a']].forEach((a,i)=>{const y=352+i*38;g.fillStyle=a[1]?a[2]:'#1a1d1f';g.beginPath();g.arc(1390,y,16,0,7);g.fill();g.fillStyle=num;g.font='600 20px '+F;g.textAlign='left';g.fillText(a[0],1418,y);g.textAlign='center';});
-  g.fillStyle=num;g.font='600 18px '+F;g.fillText('WIND '+((SEA.tw.length()*KT)|0)+'kt',1440,498);
+  [['GEAR',S.gear,'#35d46a'],['HOOK',S.hook,'#ffb020'],['STALL',!!(AF.stall||AF.aoa>AF.as*.85),'#ff3a2a'],['FIRE',!!DM.fire&&((tt*4)|0)%2===0,'#ff3a2a'],['OVSPD',(AF.ov||0)>.95&&((tt*5)|0)%2===0,'#ff3a2a']].forEach((a,i)=>{const y=344+i*31;g.fillStyle=a[1]?a[2]:'#1a1d1f';g.beginPath();g.arc(1390,y,16,0,7);g.fill();g.fillStyle=num;g.font='600 20px '+F;g.textAlign='left';g.fillText(a[0],1418,y);g.textAlign='center';});
+  g.fillStyle=num;g.font='600 16px '+F;g.fillText('WIND '+((SEA.tw.length()*KT)|0)+'kt',1440,486);g.fillText('FLAP '+['AUTO','UP','TO','LAND'][AF.fm|0]+'  CG '+(AF.cg||26).toFixed(1),1430,504);
   ck_DT.needsUpdate=true;
 }
 let ck_hint=0,ck__cf=0,ck_hy=0,ck_hp=0,ck_hg=0;const ck_hq=new THREE.Quaternion(),ck_he=new THREE.Euler(),ck_hv=new THREE.Vector3();
 const ck__r3=renderer.render.bind(renderer);
 renderer.render=function(sc,cm){
-  if(sc===scene&&cm===camera){DMupdate();wxUpdate();rcTick();$('bEject').style.display=S.mode==='air'?'block':'none';}const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
+  if(sc===scene&&cm===camera){DMupdate();wxUpdate();rcTick();if(window.__flapUI)__flapUI();$('bEject').style.display=S.mode==='air'?'block':'none';}const main=sc===scene&&cm===camera,on=main&&view===1&&(S.mode==='air'||S.mode==='deck');
   if(main){ck_CK.visible=on;$('rud').style.display=COARSE&&(S.mode==='air'||(S.mode==='deck'&&!S.held))?'block':'none';$('look').style.display=COARSE&&on?'block':'none';if(on&&COARSE&&!ck_hint){ck_hint=1;say('画面をスワイプして見回し',2600);}}
   if(!on){if(main){hc.style.opacity=1;$('bLaunch').style.bottom='';}return ck__r3(sc,cm);}
   /* 頭の動き: J/Lで左右、N/Mで上下を見る(タッチは画面スワイプ)。Gで頭が沈み、失速近くで振動 */
